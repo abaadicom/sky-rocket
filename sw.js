@@ -1,8 +1,8 @@
-const CACHE_NAME = 'skyrocket-shell-v45';
+const CACHE_NAME = 'skyrocket-shell-v46';
 const SHELL_FILES = [
   './',
   './index.html',
-  './manifest.webmanifest?v=review-2026-5',
+  './manifest.webmanifest?v=review-2026-6',
   './style.css',
   './apple-touch-icon.png',
   './apple-touch-icon-precomposed.png',

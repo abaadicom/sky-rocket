@@ -1041,3 +1041,37 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 /* The photograph itself stays at its natural proportions; only its right edge blends to the header color. */
 .top.page-photo{position:relative;isolation:isolate;overflow:hidden;background-color:#0c2340;background-image:linear-gradient(90deg,transparent 0,transparent 64px,#0c234040 122px,#0c2340 190px),url("assets/institute-banner.jpg");background-position:left center,left center;background-size:100% 100%,auto 100%;background-repeat:no-repeat}
 @media(max-width:650px){.top.page-photo{background-image:linear-gradient(90deg,transparent 0,transparent 56px,#0c234040 104px,#0c2340 168px),url("assets/institute-banner.jpg")}}
+
+/* Review v46: keep the visitor header compact and place its own clock at the visual left edge. */
+.visitor-top{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"identity install clock";
+ align-items:center;gap:8px;margin-bottom:6px;padding:5px 8px;
+}
+.visitor-identity{grid-area:identity;min-width:0}
+.visitor-clock-wrap{grid-area:clock;justify-self:start;min-width:0}
+.visitor-top>.action{grid-area:install;justify-self:center}
+@media(max-width:650px){
+ .visitor-top{gap:6px;padding:5px 7px}
+ .visitor-brand{width:clamp(90px,24vw,126px);height:40px}
+}
+@media(max-width:480px){
+ .visitor-top{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"identity install clock";gap:4px 6px;padding:5px 6px}
+ .visitor-identity .icon{width:38px;height:38px}
+ .visitor-brand{width:clamp(80px,22vw,110px);height:38px}
+ .visitor-clock{gap:4px;padding:3px 5px}
+ .visitor-clock-face{width:28px;height:28px}
+ .visitor-clock-details [data-visitor-time]{font-size:.7rem}
+ .visitor-clock-details>span{display:grid;justify-items:center;gap:0;font-size:.5rem}
+ .visitor-clock-details small{display:none}
+ .visitor-top>.action{padding-inline:4px;font-size:.68rem}
+}
+@media(max-width:360px){
+ .visitor-top{gap:3px 5px;padding:5px}
+ .visitor-brand{width:clamp(84px,26vw,94px);height:36px}
+ .visitor-clock-face{display:none}
+ .visitor-clock{padding:3px 5px}
+ .visitor-clock-details [data-visitor-time]{font-size:.68rem}
+ .visitor-clock-details>span{display:none}
+ .visitor-top>.action{padding-inline:5px;font-size:.74rem}
+ .visitor-identity .icon{width:36px;height:36px}
+}
