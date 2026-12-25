@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="skyrocket-access" content="local">
+<meta name="theme-color" content="#0c2340">
+<meta name="description" content="منصة معهد سكاي روكيت للتدريب.">
+<title>معهد سكاي روكيت</title>
+<meta name="apple-mobile-web-app-title" content="سكاي روكيت">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/skyrocket-mark-180.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-mark-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-mark-512.png">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="style.css?v=notifications-37">
+<script type="module" src="app.js?v=notifications-37"></script>
+</head>
+<body>
+<main id="signin" class="signin" hidden>
+ <section class="signin-card">
+  <img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en">
+  <h1>تسجيل الدخول</h1>
+  <p>استخدم حسابك في معهد سكاي روكيت.</p>
+  <form id="login-form" class="fields" method="post">
+   <label>اسم المستخدم<input name="username" required autocomplete="username" autocapitalize="none" spellcheck="false" dir="auto"></label>
+   <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password" dir="auto"></label>
+   <button class="action primary" type="submit" disabled>دخول</button>
+  </form>
+  <button class="action" type="button" data-act="visitor">العودة لواجهة الزائر</button>
+  <p id="login-feedback" class="danger" role="status"></p>
+ </section>
+</main>
+<div class="layout" hidden>
+ <button id="menu-shade" class="menu-shade" type="button" aria-label="إغلاق القائمة" tabindex="-1" hidden></button>
+ <aside id="rail" aria-label="التنقل">
+  <div class="rail-header">
+   <button id="menu-close" class="icon rail-close" type="button" aria-label="إغلاق القائمة">×</button>
+   <div class="rail-heading"><span dir="auto">معهد سكاي روكيت</span></div>
+  </div>
+  <a class="logo" href="#top" aria-label="سكاي روكيت، الرئيسية"><img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en"></a>
+  <div class="rail-profile"><label for="role">اختيار الواجهة</label><select id="role"></select><strong id="signed-profile" hidden></strong></div>
+  <nav id="nav"></nav>
+  <div class="clock-wrap"><div class="clock" role="img" aria-label="الساعة بتوقيت الرياض"><i id="hour"></i><i id="minute"></i><i id="second"></i></div><span id="date"></span><small>توقيت الرياض</small></div>
+ </aside>
+ <main id="visitor" class="visitor" hidden>
+  <header class="visitor-top">
+   <div class="visitor-identity"><button class="icon mobile-menu" id="visitor-menu" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="rail">☰</button><div class="visitor-brand-stack">
+    <div class="visitor-brand"><img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="معهد سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en"></div>
+   </div></div>
+   <button class="action install-help" type="button" data-act="install-help">إضافة للشاشة</button>
+  </header>
+  <div id="visitor-content"></div>
+ </main>
+ <main id="top" hidden>
+  <header class="top">
+   <div class="title"><button class="icon mobile-menu" id="menu" aria-label="القائمة" aria-expanded="false" aria-controls="rail">☰</button><button class="icon back" data-act="back" aria-label="رجوع" title="رجوع" disabled>→</button><h1 id="page-title">الصفحة الرئيسية</h1></div>
+   <button class="icon bell" data-act="notices" aria-label="الإشعارات"><img src="assets/bell.png" alt=""><span hidden></span></button>
+  </header>
+  <div id="view"></div>
+  <div id="reception-contact"></div>
+  <footer id="local-notice" hidden>معاينة ببيانات تجريبية محفوظة في هذا المتصفح</footer>
+ </main>
+ <nav id="bottom-navigation" class="bottom-navigation" aria-label="التنقل السريع"></nav>
+</div>
+<dialog id="modal" aria-labelledby="modal-title"><div class="dialog-head"><h2 id="modal-title"></h2><form method="dialog"><button class="icon" aria-label="إغلاق">×</button></form></div><div id="modal-body"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102a4d">
+<title>Everyday English A1 | Skyrocket</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/skyrocket-mark-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-mark-192.png">
+<link rel="stylesheet" href="a1-presentation.css">
+<script type="module" src="a1-presentation.js"></script>
+</head>
+<body>
+<header class="book-bar">
+ <div class="book-shell bar-inner">
+  <a class="imprint" href="./">Skyrocket Institute</a>
+  <a class="exit" id="book-exit" href="./?from-book=lessons">Back to Skyrocket</a>
+ </div>
+</header>
+<section class="book-shell" id="book-locked" hidden>
+ <h1>Book unavailable</h1>
+ <p>Open the book from your course after it is shared by the director or supervisor.</p>
+</section>
+<main class="book-shell" id="book-reader" hidden>
+ <header class="book-heading">
+  <p class="caption">Student’s Book and Workbook</p>
+  <h1>Everyday English <span>A1</span></h1>
+ </header>
+ <div class="book-layout">
+  <aside class="contents" aria-label="Book controls">
+   <details id="contents" open>
+    <summary>Contents</summary>
+    <nav id="chapters" aria-label="Units"></nav>
+    <label for="page-list">Jump to a page</label>
+    <select id="page-list"></select>
+   </details>
+   <button id="notes" type="button" aria-pressed="false">Teacher notes</button>
+  </aside>
+  <div class="reader">
+   <article id="leaf" aria-label="Book page"></article>
+   <nav class="page-turn" aria-label="Turn pages">
+    <button id="previous" type="button">Previous</button>
+    <span id="progress" role="status"></span>
+    <button id="next" type="button">Next</button>
+   </nav>
+   <div class="share"><button id="share" type="button">Copy page link</button><span id="share-status" role="status"></span></div>
+  </div>
+ </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "معهد سكاي روكيت",
+  "short_name": "سكاي روكيت",
+  "description": "منصة معهد سكاي روكيت للتدريب",
+  "lang": "ar",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "categories": ["education"],
+  "background_color": "#edf3fa",
+  "theme_color": "#0c2340",
+  "icons": [
+    {
+      "src": "assets/skyrocket-mark-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/skyrocket-mark-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/skyrocket-mark-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/skyrocket-mark-768.png",
+      "sizes": "768x768",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "dir": "rtl"
+}

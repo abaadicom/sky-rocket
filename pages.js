@@ -1,0 +1,326 @@
+import {glyph} from './account-center.js';
+import {accountCenter} from './account-center.js';
+import {homeCarousel} from './home-carousel.js?v=dashboard-25';
+import {units as a1Units} from './a1-content.js';
+import {bookCourse} from './book-access.js';
+import {announcementStrip} from './announcements.js?v=bilingual-18';
+import {socialControls} from './contact.js';
+import {goalCards,goalLabels} from './goals.js?v=bilingual-18';
+import {weeks,gradeRating,gradeAverage,financeSummary,financeDate,financeMonth} from './summary.js';
+export function createPages(d){
+ const {api,list,state,card,toolbar,button,op,go,render,html,value,table,cell,actionGroup,number,id,opt,options,courseBar,filterBar,getCourses,selected,staff,hasRole,canManageGoalTests,user,isLive}=d;
+ const act=d.actions;
+ const writer=()=>hasRole('manager','reception');
+ const examAdmin=()=>hasRole('manager','supervisor');
+ const partScores=(mc,listening)=>(mc!=null||listening!=null)?`<small class="grade-parts">نظري <b>${html(value(mc))} / ٥٠</b> · استماع <b>${html(value(listening))} / ٥٠</b></small>`:'';
+ const link=(name,page)=>button(name,{nav:page});
+ const bookLink=(label,query='')=>`<a class="action primary sample-course-link" href="./english-a1.html${query}">${html(label)}</a>`;
+ const bookStatus=cid=>!isLive()&&Number(cid)===bookCourse?api('book.status',{course:cid}):Promise.resolve({visible:false});
+ const unitCards=(view='unit',label='فتح')=>`<ul class="curriculum-units" aria-label="وحدات المنهج">${a1Units.map((unit,index)=>{
+  const week=index+1;
+  return `<li class="curriculum-unit">
+   <div class="curriculum-unit-copy"><strong>الوحدة ${number(week)}</strong>
+   <span lang="en" dir="ltr">${html(unit.title)}</span></div>
+   ${bookLink(label,`?view=${view}&week=${week}`)}
+  </li>`;
+ }).join('')}</ul>`;
+ const moveCurriculum=async(course,transition)=>{
+  await api('curriculum.transition',{course,transition});
+  await render();
+ };
+ const curriculumLabels={draft:'بانتظار اعتماد المدير',supervisor:'معتمد ومتاح للمشرف',learners:'مرسل للمعلم والطلاب'};
+ const stages={draft:'مسودة',teacher:'بانتظار المشرف',supervisor:'بانتظار المدير',approved:'معتمد',published:'منشور',closed:'مغلق'};
+ const status=s=>stages[s]??s??'—';
+ const representative=async (choose=true)=>{
+  const courses=await getCourses();if(choose)selected(courses);return courses;
+ };
+ const simple=(name,collection,columns,ops)=>card(name,table(collection,columns,ops));
+ const emptyCourse=()=>card('', '<p class="muted">اختر دورة من القائمة لعرض البيانات.</p>');
+ function nearDate(seconds){return seconds?new Date(Number(seconds)*1000).toLocaleString('ar-SA',{timeZone:'Asia/Riyadh',calendar:'gregory'}):'—';}
+ function studentActions(row){
+  return op('الملف',()=>act.profile(row))+(writer()?actionGroup(op('تعديل',()=>act.studentForm(row)),
+   hasRole('manager')?op('حذف',()=>act.remove('المتدرب','student.delete',{student:row.id}),'danger'):''):'')+
+   (row.phone?op('واتساب',()=>act.whatsapp(row.phone,row.name)):'');
+ }
+ function lessonList(rows,editable=false){return table(rows,[['title','عنوان الدرس'],['unit','الوحدة'],['part','الجزء']],row=>
+  op('فتح',()=>act.lesson(row,editable))+(editable?actionGroup(op('تعديل',()=>act.lessonForm(row)),op('حذف',()=>act.remove('الدرس','lesson.delete',{lesson:row.id}),'danger')):''));}
+ function ledger({payments,expenses},years,money){
+  const records=[...payments.map(row=>({...row,kind:'payment'})),...expenses.map(row=>({...row,kind:'expense'}))];
+  records.sort((a,b)=>(Number(b.created)||0)-(Number(a.created)||0)||Number(b.id)-Number(a.id));
+  const monthOptions=years.flatMap(year=>Array.from({length:12},(_,i)=>{
+   const key=year+'-'+String(i+1).padStart(2,'0');
+   return opt(key,new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(Number(year),i,1))));
+  }));
+  const markup=records.map(row=>{
+   const payment=row.kind==='payment',title=payment?row.name:row.title,amount=money(Math.round(Number(row.amount)*100));
+   const details=()=>act.financeRecord(row,amount);
+   return `<li hidden data-ledger-row data-kind="${row.kind}" data-month="${financeMonth(row.created)??'undated'}" data-text="${html([title,row.course_name,row.method,amount,row.amount,row.id].join(' ').toLowerCase())}"><div class="ledger-name"><strong>${html(value(title))}</strong><small>${html(payment?value(row.method):'مصروف')}</small></div><div class="ledger-value"><strong>${amount} ر.س</strong><small>${html(financeDate(row.created))}</small></div>${op('التفاصيل',details)}</li>`;
+  }).join('');
+  return `<div id="finance-ledger"><div class="ledger-filters"><label class="filter ledger-search">بحث في السجل<input id="ledger-search" type="search" placeholder="اسم المتدرب أو الدورة أو المبلغ"></label><label class="filter">نوع الحركة<select id="ledger-kind">${options([opt('payment','الدفعات'),opt('expense','المصروفات'),opt('','كل الحركات')])}</select></label><label class="filter">الشهر<select id="ledger-month">${options([opt('','كل الأشهر'),...monthOptions,opt('undated','بلا تاريخ')])}</select></label></div><ul class="ledger-rows">${markup}</ul><p id="ledger-empty" hidden class="muted">لا توجد حركات مطابقة.</p><div class="ledger-pages"><button type="button" class="action" data-ledger-step="-1">السابق</button><span id="ledger-status" role="status"></span><button type="button" class="action" data-ledger-step="1">التالي</button></div></div>`;
+ }
+ const dashboardNumbers=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+ const dashboardNumber=value=>dashboardNumbers.format(Number(value??0));
+ const money=cents=>dashboardNumber((cents??0)/100);
+ const net=row=>(row.income??0)-(row.expenses??0);
+ const financeMetrics=totals=>`<dl class="finance-metrics">${[['إجمالي الإيرادات',totals.income],['إجمالي المصاريف',totals.expenses],['صافي الإيرادات',net(totals)]].map(([label,amount])=>`<div><dt>${label}</dt><dd><bdi class="dashboard-number">${money(amount)}</bdi> <small>ر.س</small></dd></div>`).join('')}</dl>`;
+ const choice=(name,key)=>op(name,()=>{state.tab=key;return render();},state.tab===key?'current':'');
+ return {
+ async home(){
+  const manager=hasRole('manager');
+  const [stats,banner,announcements,finance]=await Promise.all([
+   api(manager?'dashboard.summary':'home',{months:state.months}),
+   api('dashboard.banner').catch(()=>({})),api('announcements').catch(()=>({rows:[]})),
+   manager?api('finance.records').catch(()=>null):null
+  ]);
+  const overview=finance?`<section class="card desktop-finance" aria-labelledby="desktop-finance-title">
+   <header class="section-head"><h2 id="desktop-finance-title">المالية</h2>${link('عرض المالية','finance')}</header>
+   ${financeMetrics(financeSummary(finance).totals)}
+  </section>`:'';
+  const social=`<section class="social-panel" aria-label="وسائل التواصل"><h2>تواصل معنا</h2><div>${socialControls()}</div></section>`;
+  const defs=[['إجمالي المسجلين','students','users'],['قيد التدريب','training','clipboard-check'],['اجتازوا','passed','book-open'],['الشهادات الصادرة','certified','graduation-cap']];
+  const custom=banner.data&&['image/png','image/jpeg','image/webp'].includes(banner.mime);
+  const school=homeCarousel({customImage:custom?`data:${banner.mime};base64,${html(banner.data)}`:null});
+  const metrics=hasRole('manager','supervisor','teacher','reception')?`<section class="metrics">${defs.map(([label,key,icon],i)=>{
+   const action=()=>key==='students'&&staff()?go('registered',{course:0}):key==='certified'&&staff()?go('certificates'):act.metric(label,key,stats);
+   const token=op(label,action).match(/data-key="([^"]+)"/)[1];
+   return `<button class="metric ${i===0?'total':''}" data-act="op" data-key="${token}"><span class="metric-label">${label}${i===0?'<i class="metric-sweep" aria-hidden="true"></i>':''}</span><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats[key])}</strong><span class="symbol"><img width="19" src="assets/${icon}.png" alt=""></span></button>`;
+  }).join('')}</section>`:'';
+  const chart=stats.chart||[];
+  const max=Math.max(1,...chart.map(x=>x.registered??x.students??0));
+  const dateName=new Intl.DateTimeFormat('ar',{month:'short',timeZone:'UTC'});
+  const bars=chart.map(x=>`<div class="month" aria-label="${number(x.registered??x.students)} مسجل"><div class="bar-pair"><i style="height:${(x.registered??x.students??0)*100/max}%"></i><i style="height:${(x.training??0)*100/max}%"></i></div><span>${html(x.label??dateName.format(new Date(Date.UTC(2026,(x.month||1)-1))))}</span></div>`).join('');
+  const training=Number(stats.training??0),passed=Number(stats.passed??0),failed=Number(stats.failed??0);
+  const count=training+passed+failed;
+  const pct=count?100*training/count:0,passEnd=count?100*(training+passed)/count:0;
+  return school+announcementStrip(list(announcements))+metrics+overview+
+   (hasRole('manager')?`<section class="lower"><article class="card"><div class="section-head"><h2>نظرة عامة على الأداء</h2><label><span class="sr">فترة العرض</span><select id="months">${options([[6,'آخر ٦ أشهر'],[3,'آخر ٣ أشهر'],[1,'هذا الشهر']],state.months)}</select></label></div><div class="legend"><span>المسجلون</span><span class="in">قيد التدريب</span></div><div class="bars">${bars}</div></article><article class="card"><div class="section-head"><h2>توزيع المتدربين</h2></div><div class="distribution-body"><div class="donut" style="--portion:${pct}%;--pass-end:${passEnd}%"><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats.students)}</strong><span>متدربًا</span></div><div class="legend vertical"><span>قيد التدريب · <bdi class="dashboard-number">${dashboardNumber(stats.training)}</bdi></span><span class="pass">اجتازوا · <bdi class="dashboard-number">${dashboardNumber(passed)}</bdi></span><span class="failed">لم يجتازوا · <bdi class="dashboard-number">${dashboardNumber(failed)}</bdi></span></div></div></article></section>`:'')+
+   goalCards()+social+card('الوصول السريع',toolbar(link('لوحة التحكم','control'),link('الدورات','courses'),...(hasRole('reception')?[]:[link('المعمل','lab'),link('الاختبارات','exams')])));
+ },
+ async about(){
+  return `<section class="about-intro"><img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en"><h2>معهد سكاي روكيت للتدريب</h2><p>نساعد المتدربين على تطوير لغتهم الإنجليزية من خلال دروس في المحادثة والاستماع والتطبيق العملي. نبدأ بتحديد المستوى ونوفّر للمتدرب مكانًا واحدًا لمتابعة دروسه ونتائجه.</p>${toolbar(button('استعرض الدورات',{nav:'courses',cls:'primary'}))}</section>
+   <section class="social-panel" aria-label="وسائل التواصل"><h2>تواصل معنا</h2><div>${socialControls()}</div></section>`;
+ },
+ async control(){
+  const management=hasRole('manager');
+  const groups=[
+   ['الحساب والصلاحيات', [['بيانات الدخول','account','profile'],...(management?[['الصلاحيات','staff','shield']]:[])]],
+   ['الإدارة الأكاديمية', [...(staff()?[['الاعتمادات','approvals','shield'],['كشف الدرجات','grades','file'],['الحضور','attendance','file']]:[]),...(canManageGoalTests()?[['اختبارات المسارات','goal-tests','file']]:[])]],
+   ['الإعلانات والتواصل', [...(staff()?[['إدارة الإعلانات','announcements','bell']]:[]),...(management?[
+    ['إعداد قنوات التواصل','center-channels','phone'],['نشر إعلان حصري','center-exclusive','bell'],['صندوق الشكاوى والاقتراحات','center-feedback-inbox','chat']]:[]),
+    ...(hasRole('manager','supervisor','teacher')?[['إرسال تنبيه','center-send-notice','bell']]:[])]],
+   ['إعدادات متقدمة', management?[['إعداد Claude','claude','settings'],['مسح البيانات','reset','trash']]:[]]
+  ];
+  const tabs=groups.flatMap(([,items])=>items).filter(([,key])=>!key.startsWith('center-'));
+  if(!tabs.some(([,key])=>key===state.tab))state.tab='account';
+  const administration=groups.filter(([,items])=>items.length).map(([title,items])=>
+   `<section class="admin-group"><h3>${title}</h3><div class="admin-grid">${items.map(([label,key,icon])=>{
+    const direct=key.startsWith('center-');
+    const active=state.tab===key;
+    const token=direct?'':op(label,async()=>{
+     state.tab=key;await render();
+     document.querySelector('.admin-detail')?.scrollIntoView({block:'start'});
+    }).match(/data-key="([^"]+)"/)[1];
+    return `<button type="button" class="admin-tile${key==='reset'?' admin-destructive':''}" data-act="${direct?key:'op'}" ${direct?'':`data-key="${token}" aria-pressed="${active}"`}>${glyph(icon)}<span>${html(label)}</span></button>`;
+   }).join('')}</div></section>`).join('');
+  let body='';
+  switch(state.tab){
+   case 'account':body=card('إعدادات الحساب',`<p>${html(user().name||user().username)} · ${html(d.roles[user().role])}</p>`+toolbar(op('تعديل اسم المستخدم وكلمة المرور',act.account,'primary'),...(staff()?[link('إجمالي المسجلين','registered')]:[])));break;
+   case 'approvals':{
+    const r=hasRole('manager')?(await Promise.all([api('dashboard.approvals'),api('dashboard.grade_approvals')])).flatMap((x,i)=>list(x).map(y=>({...y,kind:i?'grade_review':'attendance'}))):list(await api('dashboard.actions'));
+    body=simple('الاعتمادات والكشوف',r,[['name','الدورة'],[x=>x.kind==='attendance'?'حضور':'درجات','الكشف'],['day','اليوم'],['count','السجلات']],row=>op('عرض الكشف',()=>go(row.kind==='attendance'?'attendance':'grades',{course:Number(row.course),day:row.day||d.today()})));break;
+   }
+   case 'goal-tests':body=card('اختبارات تحديد المستوى لكل مسار',
+    '<p>اختر مسارًا لتعديل أسئلته ونشر الاختبار.</p>'+
+    `<div class="goal-admin-list">${goalLabels.map(([key,title])=>`<button type="button" class="admin-tile" data-act="edit-goal-test" data-goal="${key}">${html(title)}</button>`).join('')}</div>`);break;
+   case 'grades':body=await this.grades();break;
+   case 'attendance':body=await this.attendance();break;
+   case 'announcements':body=await this.messages(true);break;
+   case 'staff':{
+    const employees=list(await api('staff'));
+    body=card('إدارة الموظفين والصلاحيات',toolbar(op('إنشاء حساب',()=>act.staffForm(),'primary'))+table(employees,[['name','الاسم'],['username','اسم المستخدم'],[r=>d.roles[r.role],'الدور'],[r=>r.active?'نشط':'موقوف','الحالة']],r=>r.id===user().id?'حسابك الحالي':op('الصلاحيات',()=>act.staffForm(r))+op(r.active?'إيقاف':'تفعيل',()=>act.change('staff.status',{id:r.id,active:!r.active}))+op('حذف',()=>act.remove('الحساب','staff.delete',{id:r.id}),'danger')));break;
+   }
+   case 'claude':body=card('إعداد Claude',`<p>${isLive()?'أضف مفتاح Anthropic إلى متغير ANTHROPIC_API_KEY في استضافة المعهد.':'يمكنك فتح المحادثة التجريبية من المعمل. الردود التجريبية محلية.'}</p>`+toolbar(op('فحص إعداد المحادثة',act.checkClaude),link('فتح المعمل','lab')));break;
+   case 'reset':body=card('مسح البيانات',`<p>${isLive()?'هذا الإجراء يمسح بيانات الاستضافة المرتبطة بالحساب الحالي.':'إعادة بيانات التجربة إلى حالتها الأولى.'}</p>`+toolbar(op('مسح البيانات',act.reset,'danger')));break;
+  }
+  return accountCenter(user(),card('إدارة الحساب والمعهد',administration+`<div class="admin-detail">${body}</div>`));
+ },
+ async register(){
+  const courses=await getCourses();
+  return card('القبول والتسجيل',toolbar(op('تسجيل متدرب جديد',()=>act.studentForm(null,courses),'primary'),op('بدء اختبار تحديد المستوى',act.placement),op('سجل تحديد المستوى',act.placementDirectory),op('استيراد Excel',act.importStudents),op('تحميل قالب التسجيل',act.registrationTemplate),op('تسجيل دفعة',act.payment)));
+ },
+ async courses(){
+  const courses=await getCourses();
+  return card('إدارة الدورات',toolbar(staff()?[op('فتح دورة جديدة',()=>act.courseForm(),'primary'),...(hasRole('manager')?[op('استيراد حزمة المنهج',act.importPack)]:[]),link('المناهج والدروس','lessons')]:[],link('المعمل','lab'),link('الاختبارات','exams'))+table(courses,[['name','الدورة'],['teacher_name','المعلم'],['branch','الفرع'],['start_date','تاريخ البداية'],['lesson_start','وقت الحصة']],c=>
+   op('كشف المتدربين',()=>act.courseRoster(c))+(staff()?op('تعيين المعلم',()=>act.assign(c))+
+    actionGroup(op('تعديل',()=>act.courseForm(c)),hasRole('manager')?op('حذف',()=>act.remove('الدورة','course.delete',{course:c.id}),'danger'):''):'')));
+ },
+ async teachers(){
+  const [teachers,courses]=await Promise.all([api('teachers'),getCourses()]);
+  return simple('المعلمون',list(teachers),[['name','المعلم']],teacher=>op('الدورات المعيّنة',()=>act.teacherCourses(teacher,courses)))+
+   simple('تعيين معلمين للدورات',courses,[['name','الدورة'],['teacher_name','المعلم الحالي'],['enrolled','المسجلون'],['required_students','العدد المطلوب']],c=>op('تعيين المعلم للدورة',()=>act.assign(c)));
+ },
+ async students(){
+  const courses=await getCourses(),rows=list(await api('students',state.course?{course:state.course}:{}));
+  return card('دليل المتدربين',`<div class="columns">${courseBar(courses,'فرز المتدربين حسب الدورة',true)}${filterBar()}</div>`+
+   toolbar(writer()?[op('تسجيل متدرب',()=>act.studentForm(null,courses),'primary'),op('استيراد Excel',act.importStudents)]:[],op('تصدير Excel',()=>act.exportStudents(rows)))+
+   table(rows,[['id','الرقم'],['name','الاسم'],['course_name','الدورة'],['average','الدرجة'],[r=>r.result==='passed'?'اجتاز':r.result==='failed'?'لم يجتز':'قيد التدريب','الحالة']],studentActions));
+ },
+ async registered(){
+  const courses=await getCourses(),rows=list(await api('registered.directory',state.course?{course:state.course}:{}));
+  return card('إجمالي المسجلين وبيانات الدخول',`<div class="columns">${courseBar(courses,'عرض المسجلين حسب الدورة',true)}${filterBar()}</div>`+table(rows,[['name','الاسم'],['phone','الجوال'],['guardian','ولي الأمر'],['username','اسم المستخدم'],[r=>r.recovery_until>Date.now()/1000?'مؤقتة · سارية':'كلمة خاصة','حالة كلمة المرور']],r=>op('إصدار كلمة مؤقتة',()=>act.credential(r,true))+(r.recovery_until>Date.now()/1000?op('عرض الكلمة المؤقتة',()=>act.credential(r,false)):'')+op('ملف المتدرب',()=>act.profile(r))));
+ },
+ async profile(){
+  const data=await act.profileData(user().id);
+  return act.profileMarkup(data,false);
+ },
+ async attendance(){
+  const courses=await representative(),cid=state.course;
+  if(!cid)return courseBar(courses)+emptyCourse();
+  const payload={course:cid,day:state.day},r=await api('attendance.roster',payload),editable=hasRole('teacher','supervisor');
+  const choices=['','حاضر','غائب','متأخر'];
+  const columns=['المتدرب','الحالة','وقت الحضور','وقت الانصراف','ملاحظات','الاعتماد','الإجراءات'];
+  const time=(key,x)=>editable?`<input type="time" name="${key}" aria-label="${key==='arrived'?'وقت الحضور':'وقت الانصراف'}" value="${html(x[key]??'')}">`:html(value(x[key]));
+  const markup=`<div class="grid"><table class="record-table attendance-table" id="attendance-sheet" role="table"><thead><tr>${columns.map(x=>`<th scope="col"${x==='الإجراءات'?' class="actions-heading"':''}>${x}</th>`).join('')}</tr></thead><tbody>${list(r).map(x=>{
+   const sid=x.student??x.id,isHidden=state.filter&&x.state!==state.filter;
+   const stateField=editable?`<select class="attendance-state" name="state" aria-label="الحالة">${options(choices,x.state)}</select>`:html(value(x.state));
+   const notes=editable?`<input name="note" aria-label="الملاحظات" value="${html(x.note??'')}">`:html(value(x.note));
+   const actions=op('مراسلة',()=>act.contact(cid,sid,'attendance'))+
+    (editable&&x.state?op('حذف',()=>act.remove('سجل الحضور','attendance.delete',{...payload,student:sid}),'danger'):'');
+   return `<tr role="row" data-attendance="${html(x.state??'')}" data-student="${Number(sid)}"${isHidden?' hidden':''}>${cell('المتدرب',html(x.name),'record-title')}${cell('الحالة',stateField)}${cell('وقت الحضور',time('arrived',x))}${cell('وقت الانصراف',time('departed',x))}${cell('ملاحظات',notes)}${cell('الاعتماد',html(status(x.stage)))}${cell('الإجراءات',`<div class="sheet-action">${actions}</div>`,'record-actions')}</tr>`;
+  }).join('')}</tbody></table></div>`;
+  return card('كشف الحضور اليومي',`<div class="columns">${courseBar(courses)}<label class="filter">اليوم<input id="day" type="date" value="${html(state.day)}"></label><label class="filter">حالة الحضور<select id="sheet-filter">${options([opt('','جميع الحالات'),...choices.slice(1)],state.filter)}</select></label></div><p class="muted">بداية الحصة · ${html(value(r.starts))}</p>`+
+    toolbar(editable?[op('حفظ',()=>act.attendanceSave(payload),'primary'),op('إرسال للمشرف',()=>act.change('attendance.submit',payload))]:[],hasRole('supervisor')?[op('اعتماد الحضور',()=>act.change('attendance.approve',payload))]:[],op('الكشف الأسبوعي',()=>act.attendanceSummary(payload,'week')),op('كشف نهاية الدورة',()=>act.attendanceSummary(payload,'course')),op('طباعة أو حفظ PDF',()=>window.print()))+markup);
+ },
+ async grades(){
+  const courses=await representative(),cid=state.course;
+  if(!cid)return courseBar(courses)+emptyCourse();
+  if(hasRole('student')){
+   const [grades,parts]=await Promise.all([api('grades'),api('grade.parts')]);
+   const mine=r=>list(r).filter(x=>Number(x.course)===cid);
+   const scores=weeks.map((_,i)=>mine(grades).find(row=>Number(row.week)===i+1)?.score??null);
+   const average=gradeAverage(scores);
+   return card('درجاتي',courseBar(courses)+`<div class="personal-grades">${weeks.map((label,i)=>`<div><span>${label}</span><strong>${html(value(scores[i]))}</strong>${(()=>{const part=mine(parts).find(row=>Number(row.week)===i+1);return partScores(part?.mc,part?.listening);})()}</div>`).join('')}</div><div class="personal-grades results"><div><span>النسبة النهائية</span><strong>${average==null?'—':number(average)+'٪'}</strong></div><div><span>التقدير</span><strong>${gradeRating(average)}</strong></div></div>`);
+  }
+  const r=await api('grade.review',{course:cid}),split=(r.split_weeks??[]).map(Number);
+  const administrative=hasRole('manager','supervisor');
+  const editing=administrative?state.gradeEditCourse===Number(cid):hasRole('teacher');
+  const setEditing=active=>{state.gradeEditCourse=active?Number(cid):null;return render();};
+  const markup=!list(r).length?'<p class="muted">لا يوجد متدربون في هذه الدورة.</p>':`<div class="grid"><table class="record-table grade-table" role="table" data-grade-sheet><thead><tr><th>المتدرب</th>${weeks.map(label=>`<th>${label}</th>`).join('')}<th>النسبة النهائية</th><th>التقدير</th><th class="actions-heading">الإجراءات</th></tr></thead><tbody>${list(r).map(row=>{
+    const sid=row.student??row.id;
+    const field=(key,label,max)=>`<input aria-label="${label}" type="number" name="${key}" min="0" max="${max}" step="0.01" data-original="${html(row[key]??'')}" value="${html(row[key]??'')}">`;
+    const cells=weeks.map((label,i)=>{
+     const week=i+1,key='week'+week;
+     const canEdit=editing&&(administrative||!split.includes(week));
+     const display=canEdit?field(key,label,100):
+      `<output class="weekly-total" data-total="${week}" data-original="${html(row[key]??'')}" aria-label="مجموع ${label}">${html(value(row[key]))}</output>`;
+     const contents=display+partScores(row['mc'+week],row['listening'+week])+
+      (row['manualWeek'+week]?'<small class="grade-parts">درجة معدّلة</small>':'');
+     return cell(label,contents,'grade-week');
+    }).join('');
+    const percent=row.average==null?'—':number(row.average)+'٪';
+    return `<tr role="row" data-student="${Number(sid)}">${cell('المتدرب',html(row.name),'record-title')}${cells}${cell('النسبة النهائية',`<output data-average>${percent}</output>`,'grade-result')}${cell('التقدير',`<output data-rating>${gradeRating(row.average)}</output>`,'grade-result')}${cell('الإجراءات',`<div class="sheet-action">${op('ملف الطالب',()=>act.profile({id:sid,course:cid}))}${op('مراسلة',()=>act.contact(cid,sid,'grades'))}</div>`,'record-actions')}</tr>`;
+  }).join('')}</tbody></table></div>`;
+  const label={teacher:'إرسال للمشرف',supervisor:'رفع للمدير',manager:'اعتماد الدرجات'}[user().role];
+  const editControls=editing?[op('حفظ الدرجات',()=>act.gradeSave(cid),'primary'),
+   administrative?op('إلغاء التعديل',()=>setEditing(false)):null].filter(Boolean):
+   [op('تعديل الدرجات',()=>setEditing(true),'primary')];
+  const exports=[['name','الاسم'],...weeks.map((label,i)=>['week'+(i+1),label]),
+   ['average','النسبة النهائية'],[row=>gradeRating(row.average),'التقدير']];
+  return card('كشف الدرجات',courseBar(courses)+`<p class="muted">حالة الكشف · ${html(status(r.stage))}</p>`+
+   toolbar(editControls,...(!editing||!administrative?[op(label,()=>act.change('grade.forward',{course:cid})),
+    op('طباعة أو حفظ PDF',()=>print()),op('تصدير كشف الدرجات',()=>act.exportTable('كشف الدرجات.xlsx',list(r),exports))]:[]))+markup);
+
+ },
+ async lessons(){const courses=await representative(),cid=state.course;
+  if(!cid)return courseBar(courses)+emptyCourse();
+  const manager=hasRole('manager');
+  const [materials,book,curriculum]=await Promise.all([api('lessons',{course:cid}),bookStatus(cid),
+   isLive()?null:api('curriculum.status',{course:cid})]);
+  const rows=list(materials).filter(x=>x.kind!=='listening');
+  const units=[...new Set(rows.map(r=>r.unit))];
+  const edits=manager||isLive()?toolbar(op('إضافة درس',()=>act.lessonForm(null,'theory'),'primary'),
+   op('استيراد ملف',()=>act.importMaterial('office')),manager?[op('استيراد حزمة المنهج',act.importPack)]:[]):'';
+  let flow='';
+  if(curriculum){
+   const stage=curriculum.stage;
+   const action=manager?(stage==='draft'
+    ?curriculum.hasMaterials&&op('اعتماد المنهج وإرساله للمشرف',()=>moveCurriculum(cid,'approve'),'primary')
+    :op('سحب المنهج من الجميع',()=>moveCurriculum(cid,'withdraw'),'danger')):
+    stage==='supervisor'?op('إرسال المنهج للمعلم والطلاب',()=>moveCurriculum(cid,'send'),'primary'):
+     stage==='learners'?op('سحب المنهج من المعلم والطلاب',()=>moveCurriculum(cid,'recall'),'danger'):'';
+   flow=card('حالة المنهج',`<p role="status">${curriculumLabels[stage]}</p>`+toolbar(action||''));
+  }
+  const bookCards=book.visible?card('كتاب الإنجليزية A1',toolbar(bookLink('فتح الكتاب الكامل')))+unitCards():'';
+  return card('المناهج والدروس',courseBar(courses)+edits)+flow+bookCards+
+   units.map(unit=>card('الوحدة '+unit,lessonList(rows.filter(r=>r.unit===unit),manager||isLive()))).join('');
+ },
+ async received(){
+  const courses=await representative(),cid=state.course;
+  const header=card('الدروس المستلمة',courseBar(courses));
+  if(!cid)return header;
+  const [lessons,book]=await Promise.all([api('lessons',{course:cid}),bookStatus(cid)]);
+  const records=list(lessons);
+  const units=[...new Set(records.map(row=>row.unit))];
+  return header+(book.visible?unitCards()+card('الكتاب الكامل',toolbar(bookLink('فتح كتاب الإنجليزية A1'))):'')+
+   units.map(unit=>card('الوحدة '+unit,lessonList(records.filter(row=>row.unit===unit),false))).join('')+
+   (!book.visible&&!units.length?card('','<p class="muted">لا توجد وحدات مرسلة لهذه الدورة.</p>'):'');
+ },
+ async homework(){
+  const courses=await representative(),cid=state.course;
+  if(!cid)return courseBar(courses)+emptyCourse();
+  const rows=list(await api('homework.list',{course:cid}));
+  return card('واجبات الدورة',courseBar(courses)+toolbar(hasRole('teacher')?[op('إضافة واجب',act.homeworkForm,'primary')]:[])+`<div class="row-list">${rows.map(r=>`<article class="row-item"><h3>${html(r.title)}</h3><p>${html(r.body)}</p>${hasRole('teacher')?op('حذف',()=>act.remove('الواجب','homework.delete',{id:r.id,course:cid}),'danger'):''}</article>`).join('')||'<p class="muted">لا توجد واجبات منشورة لهذه الدورة.</p>'}</div>`);
+ },
+ async lab(){
+  const courses=await representative(),cid=state.course;
+  if(!cid)return courseBar(courses)+emptyCourse();
+  const [practices,sessions,book]=await Promise.all([api('lab.practice'),api('lab'),bookStatus(cid)]);
+  const lessonRows=list(practices).filter(x=>Number(x.course)===cid),sessionRows=list(sessions).filter(x=>Number(x.course)===cid);
+  return card('معمل الاستماع',courseBar(courses)+toolbar(op('محادثة فورية',()=>act.claude(cid),'primary'),
+   hasRole('manager')||isLive()&&!hasRole('student')?op('استيراد فيديو أو صوت أو PDF',()=>act.importMaterial('listening')):'',
+   hasRole('student')?'':op('فتح جلسة',()=>act.labForm(lessonRows))))+
+   (book.visible?unitCards('lab','فتح الاستماع'):'')+
+   simple('جلسات المعمل',sessionRows,[['title','الجلسة'],[x=>nearDate(x.closes),'إغلاق الدخول']],r=>hasRole('student')?op('دخول الجلسة',()=>act.labSession(r)):op('عرض الجلسة',()=>act.labSession(r)))+
+   card('ملفات الحصص',lessonList(lessonRows,hasRole('manager')||isLive()&&!hasRole('student')));
+ },
+ async exams(){
+  const courses=await representative(),cid=state.course;
+  if(!cid)return courseBar(courses)+emptyCourse();
+  const exams=await api('exams',{course:cid});
+  const rows=list(exams).filter(x=>Number(x.course)===cid);
+  const filter=state.examFilter||'all';
+  const visible=rows.filter(x=>filter==='all'||x.status===filter);
+  return card(hasRole('student')?'اختباراتي':'إدارة الاختبارات',courseBar(courses)+
+   toolbar(examAdmin()?[op('إنشاء اختبار نظري',()=>act.examForm(),'primary'),op('استيراد أسئلة Excel',act.importExam),op('اختبار استماع عملي',()=>act.examForm(null,'listening')),op('نموذج استماع مؤقّت',act.timedImport)]:[])+
+   toolbar([['all','الكل'],['published','مفتوحة'],['draft','مسودات'],['closed','مغلقة']].filter(([k])=>k!=='draft'||examAdmin()).map(([k,label])=>op(label,()=>{state.examFilter=k;return render();},filter===k?'current':'')))+
+   table(visible,[['title','اسم الاختبار'],[x=>x.kind==='listening'?'عملي · استماع':'نظري','النوع'],[x=>x.final?'الفاينل':x.week,'الأسبوع'],['question_count','الأسئلة'],[x=>x.completed?'مكتمل':x.status==='published'?'مفتوح':status(x.status),'الحالة']],r=>
+    hasRole('student')?op(r.completed?'عرض الدرجة':'بدء أو متابعة الاختبار',()=>act.takeExam(r),'primary'):
+    actionGroup(op('عرض التفاصيل',()=>act.examDetails(r)),examAdmin()
+     ?op(r.status==='published'?'إغلاق الاختبار':'فتح الاختبار',async()=>{
+       await api('exam.status',{exam:r.id,status:r.status==='published'?'closed':'published'});await render();
+      },'primary'):'')
+   ));
+
+ },
+ async certificates(){
+  const rows=list(await api('certificates.list'));
+  return card('الشهادات الصادرة',toolbar(staff()?[op('إصدار شهادات المؤهلين',act.certIssue,'primary')]:[])+table(rows,[['name','المتدرب'],['course_name','الدورة'],['public_number','رقم الشهادة'],['score','النتيجة']],r=>op('عرض الشهادة',()=>act.certificate(r))+(staff()?op('حذف',()=>act.remove('الشهادة','certificate.delete',{id:r.id}),'danger'):'')));
+ },
+ async reports(){
+  return card('كشوف المتدربين والتقارير',toolbar(link('كشف بأسماء المتدربين','registered'),op('تصدير الأسماء Excel',async()=>act.exportStudents(list(await api('export')))),link('كشف نتائج الدورات','grades'),link('كشف الحضور والانصراف','attendance'),op('حفظ نسخة احتياطية',act.backup),...(!isLive()?[op('استعادة البيانات التجريبية',act.restore)]:[]),link('الرسائل والإعلانات','messages')));
+ },
+ async finance(){
+  const r=await api('finance.records');
+  const {totals,undated,year,years,breakdown}=financeSummary(r,state.financeYear);
+  const metrics=financeMetrics(totals);
+  const yearPicker=`<label class="filter finance-year">السنة الميلادية<select id="finance-year">${options(years,year)}</select></label>`;
+  const months=`<table class="finance-months"><thead><tr><th>الشهر</th><th>الإيرادات</th><th>المصاريف</th><th>الصافي</th></tr></thead><tbody>${breakdown.map(month=>`<tr><th scope="row">${month.label}</th><td>${money(month.income)}</td><td>${money(month.expenses)}</td><td class="net${net(month)<0?' danger':''}">${money(net(month))}</td></tr>`).join('')}${undated.income||undated.expenses?`<tr><th scope="row">بلا تاريخ</th><td>${money(undated.income)}</td><td>${money(undated.expenses)}</td><td class="net">${money(net(undated))}</td></tr>`:''}</tbody></table>`;
+  return card('الملخص المالي',metrics+toolbar(op('تسجيل دفعة',act.payment,'primary'),op('إضافة مصروف',()=>act.expenseForm()),op('طباعة',()=>print())))+
+   card('الملخص حسب الشهر (ر.س)',yearPicker+months)+card('السجل المالي',ledger(r,years,money));
+ },
+ async messages(inControl=false){
+  const rows=list(await api('announcements'));
+  return card('الرسائل والإعلانات',toolbar(staff()?[op('نشر إعلان',act.announcement,'primary'),op('تغيير صورة الإعلان',act.banner)]:[],...(!inControl?[op('مراسلة متدرب',act.messageStudent)]:[]))+table(rows,[['ar','الإعلان بالعربية'],['en','English'],[x=>({public:'الزوار وأصحاب الحسابات',all:'أصحاب الحسابات',current:'الحاليون',former:'السابقون'})[x.audience]??x.audience,'المستلمون']]));
+ },
+ };
+}
