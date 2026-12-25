@@ -1,4 +1,4 @@
-const CACHE_NAME = 'skyrocket-shell-v38';
+const CACHE_NAME = 'skyrocket-shell-v39';
 const SHELL_FILES = [
   './',
   './index.html',

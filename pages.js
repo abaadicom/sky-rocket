@@ -1,5 +1,5 @@
-import {glyph} from './account-center.js';
-import {accountCenter} from './account-center.js';
+import {glyph} from './account-center.js?v=quickchat-1';
+import {accountCenter} from './account-center.js?v=quickchat-1';
 import {homeCarousel} from './home-carousel.js?v=dashboard-25';
 import {units as a1Units} from './a1-content.js';
 import {bookCourse} from './book-access.js';
@@ -93,7 +93,7 @@ export function createPages(d){
   const count=training+passed+failed;
   const pct=count?100*training/count:0,passEnd=count?100*(training+passed)/count:0;
   return school+announcementStrip(list(announcements))+metrics+overview+
-   (hasRole('manager')?`<section class="lower"><article class="card"><div class="section-head"><h2>نظرة عامة على الأداء</h2><label><span class="sr">فترة العرض</span><select id="months">${options([[6,'آخر ٦ أشهر'],[3,'آخر ٣ أشهر'],[1,'هذا الشهر']],state.months)}</select></label></div><div class="legend"><span>المسجلون</span><span class="in">قيد التدريب</span></div><div class="bars">${bars}</div></article><article class="card"><div class="section-head"><h2>توزيع المتدربين</h2></div><div class="distribution-body"><div class="donut" style="--portion:${pct}%;--pass-end:${passEnd}%"><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats.students)}</strong><span>متدربًا</span></div><div class="legend vertical"><span>قيد التدريب · <bdi class="dashboard-number">${dashboardNumber(stats.training)}</bdi></span><span class="pass">اجتازوا · <bdi class="dashboard-number">${dashboardNumber(passed)}</bdi></span><span class="failed">لم يجتازوا · <bdi class="dashboard-number">${dashboardNumber(failed)}</bdi></span></div></div></article></section>`:'')+
+   (hasRole('manager')?`<section class="lower"><article class="card"><div class="section-head"><h2>نظرة عامة على الأداء</h2></div><div class="legend"><span>المسجلون</span><span class="in">قيد التدريب</span></div><div class="bars">${bars}</div></article><article class="card"><div class="section-head"><h2>توزيع المتدربين</h2></div><div class="distribution-body"><div class="donut" style="--portion:${pct}%;--pass-end:${passEnd}%"><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats.students)}</strong><span>متدربًا</span></div><div class="legend vertical"><span>قيد التدريب · <bdi class="dashboard-number">${dashboardNumber(stats.training)}</bdi></span><span class="pass">اجتازوا · <bdi class="dashboard-number">${dashboardNumber(passed)}</bdi></span><span class="failed">لم يجتازوا · <bdi class="dashboard-number">${dashboardNumber(failed)}</bdi></span></div></div></article></section>`:'')+
    goalCards()+social+card('الوصول السريع',toolbar(link('لوحة التحكم','control'),link('الدورات','courses'),...(hasRole('reception')?[]:[link('المعمل','lab'),link('الاختبارات','exams')])));
  },
  async about(){
@@ -307,7 +307,9 @@ export function createPages(d){
   return card('الشهادات الصادرة',toolbar(staff()?[op('إصدار شهادات المؤهلين',act.certIssue,'primary')]:[])+table(rows,[['name','المتدرب'],['course_name','الدورة'],['public_number','رقم الشهادة'],['score','النتيجة']],r=>op('عرض الشهادة',()=>act.certificate(r))+(staff()?op('حذف',()=>act.remove('الشهادة','certificate.delete',{id:r.id}),'danger'):'')));
  },
  async reports(){
-  return card('كشوف المتدربين والتقارير',toolbar(link('كشف بأسماء المتدربين','registered'),op('تصدير الأسماء Excel',async()=>act.exportStudents(list(await api('export')))),link('كشف نتائج الدورات','grades'),link('كشف الحضور والانصراف','attendance'),op('حفظ نسخة احتياطية',act.backup),...(!isLive()?[op('استعادة البيانات التجريبية',act.restore)]:[]),link('الرسائل والإعلانات','messages')));
+  const actions=toolbar(link('كشف بأسماء المتدربين','registered'),op('تصدير الأسماء Excel',async()=>act.exportStudents(list(await api('export')))),link('كشف نتائج الدورات','grades'),link('كشف الحضور والانصراف','attendance'));
+  const communications=`<div class="report-final-actions">${op('حفظ نسخة احتياطية',act.backup)}${link('الرسائل والإعلانات','messages')}</div>`;
+  return card('كشوف المتدربين والتقارير',actions+communications);
  },
  async finance(){
   const r=await api('finance.records');

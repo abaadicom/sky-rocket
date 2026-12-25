@@ -872,3 +872,65 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 .terms-inline summary{cursor:pointer;font-weight:750;color:#154e9e;list-style-position:inside}
 .terms-inline [data-terms-inline]{margin-top:8px;max-height:32dvh;overflow:auto;font-size:.86rem;line-height:1.65;color:var(--ink)}
 .terms-inline [data-terms-inline] p{margin:4px 0;color:var(--ink)}
+
+
+/* Requested home header, compact administration, grade cells, and quick reception chat. */
+.top-tools{display:flex;align-items:center;gap:10px;flex:none}
+.notice-group{display:flex;align-items:center;gap:7px}
+.bell-hint{position:static;inset:auto;z-index:auto;align-self:center;white-space:nowrap;background:#c3233c;color:#fff;font-size:.76rem;line-height:1.3;padding:6px 9px;border-radius:8px;animation:notice-attention 3.6s ease-in-out infinite;pointer-events:none}
+.home-period{display:block;flex:none}
+.home-period select{min-height:42px;padding:6px 10px;border:1px solid #245dcc;border-radius:9px;background:#1654c7;color:#fff;font:800 .9rem Cairo,system-ui,sans-serif;box-shadow:0 3px 8px #164db533}
+.home-period select:focus-visible{outline-color:#f4b875}
+@media(max-width:650px){
+ .top{flex-wrap:wrap;row-gap:7px}
+ .top-tools{margin-inline-start:auto;gap:6px}
+ .notice-group{gap:5px}
+ .bell-hint{font-size:.7rem;padding:5px 7px}
+ .home-period select{min-height:38px;padding:5px 7px;font-size:.78rem}
+}
+@media(max-width:360px){.top-tools{gap:4px}.bell-hint{font-size:.64rem;padding:4px 5px}.home-period select{font-size:.72rem;padding-inline:5px}}
+
+/* Keep weekly mark boxes equal; long split-score notes must not widen week one. */
+@media(min-width:761px){
+ .grid .grade-table{table-layout:fixed}
+ .grid .grade-table :is(th,td):nth-child(1){width:18%}
+ .grid .grade-table :is(th,td):nth-child(2),.grid .grade-table :is(th,td):nth-child(3),.grid .grade-table :is(th,td):nth-child(4),.grid .grade-table :is(th,td):nth-child(5){width:10%}
+ .grid .grade-table :is(th,td):nth-child(6){width:11%}
+ .grid .grade-table :is(th,td):nth-child(7){width:10%}
+ .grid .grade-table :is(th,td):nth-child(8){width:21%}
+ .grid .grade-table .grade-week .cell-value{width:100%;min-width:0}
+ .grid .grade-table .grade-week input,.grid .grade-table .grade-week .weekly-total{width:100%;min-width:0}
+ .grid .grade-table .grade-parts{white-space:normal;overflow-wrap:anywhere;line-height:1.25;font-size:.68rem}
+}
+@media(max-width:760px){
+ .grid .grade-table .grade-week .cell-value{width:100%;min-width:0}
+ .grid .grade-table .grade-parts{white-space:normal;overflow-wrap:anywhere;line-height:1.2;font-size:.64rem}
+}
+
+/* Compact, equal-sized dashboard tiles that add columns only when the screen allows. */
+#view .admin-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),180px));justify-content:center;gap:6px;align-items:stretch}
+#view .admin-grid .admin-tile{display:grid;grid-template-columns:1fr;justify-items:center;align-content:center;gap:4px;min-height:64px;padding:6px 5px;text-align:center;font-size:.82rem;line-height:1.28}
+#view .admin-grid .admin-tile svg{width:18px;height:18px}
+#view .admin-grid .admin-tile span{display:block;max-width:100%;text-align:center}
+@media(max-width:650px){#view .admin-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,110px),1fr))}}
+
+/* Keep the two report actions together on a single, predictable row. */
+.report-final-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;direction:rtl}
+.report-final-actions>.action{display:flex;align-items:center;justify-content:center;min-width:0;white-space:nowrap;text-align:center;padding-inline:5px;font-size:clamp(.68rem,2.7vw,.88rem)}
+
+/* Quick chat entry and reference-inspired conversation panel; WhatsApp remains as a separate control. */
+#reception-contact{position:fixed;z-index:9;inset-inline-end:max(14px,env(safe-area-inset-left),env(safe-area-inset-right));bottom:calc(70px + env(safe-area-inset-bottom));display:grid;justify-items:end;gap:8px}
+#reception-contact .quick-chat-float{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 14px;border:1px solid #315de2;border-radius:18px;background:linear-gradient(135deg,#2478f3,#623fe4);color:#fff;font:800 .9rem/1.2 Cairo,system-ui,sans-serif;box-shadow:0 7px 20px #15283d42}
+#reception-contact .quick-chat-float svg{width:25px;height:25px;flex:none}
+#reception-contact .reception-float{position:static;inset:auto;bottom:auto;width:52px;height:52px;background:#21ce61;color:#fff;border:0;box-shadow:0 5px 16px #15283d38}
+#reception-contact .reception-float svg{width:30px;height:30px}
+@media(max-width:650px){#reception-contact{inset-inline-end:12px;bottom:calc(62px + env(safe-area-inset-bottom));gap:7px}#reception-contact .quick-chat-float{min-height:48px;padding:7px 11px;font-size:.82rem}#reception-contact .reception-float{width:48px;height:48px}}
+#modal:has(.quick-chat-intro){width:min(calc(100% - 20px),520px)}
+.quick-chat-intro{display:grid;gap:10px;margin:10px 0 12px;padding:13px;border:1px solid #d7e3f2;border-radius:16px;background:linear-gradient(145deg,#f6f9ff,#edf4ff);color:#173858}
+#modal-body .quick-chat-intro p{margin:0;color:#173858;font-size:1rem;font-weight:750}
+.quick-chat-suggestion{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:56px;padding:9px 13px;border:1px solid #a9bad0;border-radius:32px;background:#fff;color:#173858;text-align:start;font:750 .93rem/1.35 Cairo,system-ui,sans-serif}
+.quick-chat-suggestion:hover{border-color:#4e72dd;background:#f8faff}
+.quick-chat-send-icon{display:grid;place-items:center;flex:none;width:37px;height:37px;border-radius:50%;background:linear-gradient(135deg,#2478f3,#623fe4);color:#fff;font:800 1.2rem/1 system-ui,sans-serif}
+.quick-chat-demo{padding:7px 9px;border-radius:8px;background:#fff4df;color:#815017;font-size:.78rem;line-height:1.45}
+#modal-body .support-composer textarea{min-height:70px}
+@media print{#reception-contact{display:none!important}}

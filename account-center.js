@@ -130,23 +130,26 @@ export function exclusiveNotice(config) {
  sessionStorage.setItem(key,'1');
  setCleanup(()=>modal.classList.remove('exclusive-dialog'));
 }
-export function supportDialog(request,{role,kind='message',feedbackInbox=false}={}) {
+export function supportDialog(request,{role,kind='message',feedbackInbox=false,quickChat=false,demo=false}={}) {
  const feedback=kind==='feedback';
  const conversation=kind!=='rating';
  const inbox=feedback?feedbackInbox&&role==='manager':['manager','reception'].includes(role)&&conversation;
  const readOnly=inbox&&role==='manager'&&!feedback;
  const channel=feedback?'feedback':'support';
- const title=feedback?(inbox?'صندوق الشكاوى والاقتراحات':'الشكاوى والاقتراحات'):kind==='rating'?'قيّم التطبيق':inbox?'صندوق محادثات الاستقبال':'محادثة';
+ const title=quickChat&&!inbox?'تحدث معنا':feedback?(inbox?'صندوق الشكاوى والاقتراحات':'الشكاوى والاقتراحات'):kind==='rating'?'قيّم التطبيق':inbox?'صندوق محادثات الاستقبال':'محادثة';
+ const quickIntro=quickChat&&!inbox?`<section class="quick-chat-intro"><p>أرسل سؤالًا لبدء محادثة مع موظف الاستقبال.</p><button class="quick-chat-suggestion" type="button" data-quick-prompt><span>كيف يمكنني التسجيل في دورة؟</span><span class="quick-chat-send-icon" aria-hidden="true">↗</span></button>${demo?'<small class="quick-chat-demo">معاينة محلية: الرسائل لا تصل إلى موظف الاستقبال.</small>':''}</section>`:'';
  const host=show(title,
-  `${inbox?'<label class="filter">المحادثات<select data-threads></select></label>':''}${feedback&&!inbox?'<p class="privacy-tag">يرى هذه المحادثة المدير وصاحبها فقط.</p>':''}${conversation?'<div class="support-messages" aria-live="polite"></div>':''}
+  `${inbox?'<label class="filter">المحادثات<select data-threads></select></label>':''}${feedback&&!inbox?'<p class="privacy-tag">يرى هذه المحادثة المدير وصاحبها فقط.</p>':''}${quickIntro}${conversation?'<div class="support-messages" aria-live="polite"></div>':''}
   ${readOnly?'':`<form class="fields support-composer">
    ${!inbox&&kind==='rating'?'<label>التقييم<select name="rating" required><option value="">اختر التقييم</option><option value="5">٥</option><option value="4">٤</option><option value="3">٣</option><option value="2">٢</option><option value="1">١</option></select></label>':''}
-   <label>${kind==='feedback'?'اقتراحك أو المشكلة':kind==='rating'?'تعليقك':'رسالتك'}<textarea name="text" maxlength="1500" rows="2" required></textarea></label>
+   <label>${kind==='feedback'?'اقتراحك أو المشكلة':kind==='rating'?'تعليقك':'رسالتك'}<textarea name="text" maxlength="1500" rows="2" placeholder="${quickChat?'اكتب رسالتك لموظف الاستقبال…':''}" required></textarea></label>
    <button class="action primary">إرسال</button></form>`}<p class="support-status" role="status"></p>`,{bottomTab:kind==='message'?'support':undefined});
  const messages=host.querySelector('.support-messages'), picker=host.querySelector('[data-threads]');
  const status=host.querySelector('.support-status'), form=host.querySelector('form');
+ const suggestion=host.querySelector('[data-quick-prompt]');
  let closed=false,busy=false,thread='',signature='';
  const showStatus=text=>{if(!closed)status.textContent=text;};
+ if(suggestion)suggestion.onclick=()=>{const field=form?.querySelector('[name="text"]');if(field){field.value='أرغب بالاستفسار عن التسجيل في الدورات.';field.focus();}};
  async function refresh(){
   if(closed||busy)return;
   busy=true;
@@ -184,7 +187,7 @@ export function supportDialog(request,{role,kind='message',feedbackInbox=false}=
   try{
    await request('center.chat.send',{text:data.text,kind,channel,rating:data.rating,...(inbox?{thread}:{})});
    if(closed)return;
-   form.reset();showStatus('تم الإرسال.');void refresh();
+   form.reset();showStatus(demo?(quickChat?'حُفظ السؤال في المعاينة المحلية فقط؛ لم يصل إلى الاستقبال.':'حُفظت الرسالة في المعاينة المحلية فقط.'):kind==='message'?'تم إرسال الرسالة إلى صندوق محادثات الاستقبال.':'تم الإرسال.');void refresh();
   }catch(error){showStatus(error.message);}
   finally{submit.disabled=false;}
  };

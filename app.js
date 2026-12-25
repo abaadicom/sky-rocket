@@ -1,5 +1,5 @@
 import {openNotificationCenter,showUrgentNotification} from './notification-center.js';
-import * as center from './account-center.js';
+import * as center from './account-center.js?v=quickchat-1';
 import {examLocked,releaseExam} from './exam-shell.js';
 import {initializeLanguage,language} from './i18n.js?v=dashboard-25';
 import {homeCarousel} from './home-carousel.js?v=dashboard-25';
@@ -9,10 +9,10 @@ import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=p
 import * as service from './service.js?v=dashboard-25';
 import * as ui from './ui.js';
 import * as excel from './excel.js';
-import {createPages} from './pages.js?v=dashboard-25';
+import {createPages} from './pages.js?v=ui-quickchat-1';
 import {createActions} from './actions.js?v=polish-19';
 import {bindGoalCards,goalCards,goalLabels,showGoal} from './goals.js?v=bilingual-18';
-import {channelLabel,courseRequest,linkFor,setContactConfig,socialControls} from './contact.js';
+import {channelLabel,courseRequest,linkFor,receptionControl,setContactConfig,socialControls} from './contact.js';
 const {api,isLive,user,connect,disconnect,selectRole,roles,menus,perms,titles,today,localMode,publicGoalTest,publicAnnouncements}=service;
 const {$,html,list,id,opt,courseOpts,card,error,message,button,input,options,formDialog}=ui;
 const visitor=$('#visitor'),visitorContent=$('#visitor-content');
@@ -39,6 +39,13 @@ const menuShade=$('#menu-shade'),menuClose=$('#menu-close'),visitorMenu=$('#visi
 const compactMenu=matchMedia('(max-width:650px)');
 const bottom=$('#bottom-navigation');
 bottom.innerHTML=center.bottomNavigation();
+const receptionContact=$('#reception-contact');
+function updateReceptionContact(){
+ const account=visitor.hidden?user():null;
+ const quickChat=['manager','reception'].includes(account?.role)?'':`<button class="quick-chat-float" type="button" data-act="quick-chat" aria-label="محادثة سريعة مع موظف الاستقبال" title="تحدث معنا"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8 8.7 8.7 0 0 1-3.6-.8L4 20l1.2-3.6A8 8 0 1 1 20 11.5Z"/><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01"/></svg><span>تحدث معنا</span></button>`;
+ receptionContact.innerHTML=`${quickChat}${receptionControl()}`;
+}
+updateReceptionContact();
 const leaders=['manager','supervisor'],writers=['manager','reception'];
 const icons={home:'house',register:'clipboard-check',courses:'book-open',teachers:'users',students:'users',attendance:'clipboard-check',lessons:'book-open',received:'book-open',homework:'clipboard-check',lab:'headphones',exams:'graduation-cap',grades:'clipboard-check',certificates:'graduation-cap',reports:'clipboard-check',finance:'clipboard-check',messages:'bell',control:'house',profile:'users',about:'house'};
 const state={page:'home',course:0,day:today(),months:6,tab:'account',filter:'',serial:0};
@@ -127,7 +134,11 @@ function navBar(){
 }
 async function render(){
  const token=++state.serial;dynamic=new Map();nextOp=0;navBar();
+ updateReceptionContact();
  $('.bell').disabled=!!user().temporary;
+ $('.home-period').hidden=!(state.page==='home'&&user().role==='manager');
+ $('.bell-hint').hidden=state.page!=='home'||$('.bell span').hidden;
+ receptionContact.hidden=!!user().temporary;
  if(!user().temporary)void refreshNotices();view.setAttribute('aria-busy','true');
  try{
   if(user().temporary){view.innerHTML=card('تغيير كلمة المرور المؤقتة',button('تغيير كلمة المرور',{act:'new-password',cls:'primary'}));return;}
@@ -174,9 +185,9 @@ document.addEventListener('click',async e=>{
    case 'center-language':center.languageDialog();break;
    case 'center-contact':setMenu(false);center.contactDialog();break;
    case 'center-rating':await center.reviewDialog(visitor.hidden?api:service.publicCenter);break;
-   case 'center-feedback-inbox':case 'center-feedback':case 'support':{
+   case 'center-feedback-inbox':case 'center-feedback':case 'support':case 'quick-chat':{
     const guest=!visitor.hidden;
-    center.supportDialog(guest?service.publicCenter:api,{role:guest?'visitor':user().role,kind:a==='support'?'message':'feedback',feedbackInbox:a==='center-feedback-inbox'});
+    center.supportDialog(guest?service.publicCenter:api,{role:guest?'visitor':user().role,kind:['support','quick-chat'].includes(a)?'message':'feedback',feedbackInbox:a==='center-feedback-inbox',quickChat:a==='quick-chat',demo:localMode});
     break;
    }
    case 'center-privacy':case 'center-terms':await center.legalDialog(a);break;
@@ -315,6 +326,7 @@ async function syncCenter(guest) {
   request('center.config').then(data=>{
    if(generation!==noticeGeneration||layout.hidden)return;
    setContactConfig(data.contacts);
+   updateReceptionContact();
    if(guest){
     const social=$('.social-panel > div',visitorContent);
     if(social)social.innerHTML=socialControls();
@@ -356,7 +368,7 @@ async function refreshNotices(){
   const data=await api('notifications',{count_only:true});
   if(generation!==noticeGeneration||sequence!==noticeRequest||!visitor.hidden)return;
   $('.bell span').hidden=!data.unread;
-  $('.bell-hint').hidden=!data.unread;
+  $('.bell-hint').hidden=!data.unread||state.page!=='home';
   $('[data-unread]',bottom).hidden=!data.unread;
   pendingUrgent=data.urgent??[];
   showEntryNotice();
@@ -367,7 +379,6 @@ function openNotices(){
  setMenu(false);ui.setDialogReturn(null);
  openNotificationCenter(api,'notifications',refreshNotices);
 }
-$('.bell').insertAdjacentHTML('afterend','<small class="bell-hint" hidden>لديك إشعارات جديدة</small>');
 setInterval(refreshNotices,10000);
 window.addEventListener('focus',refreshNotices);
 window.addEventListener('storage',event=>{if(event.key===workspaceStorage)void refreshNotices();});
