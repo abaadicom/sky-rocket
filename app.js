@@ -9,7 +9,7 @@ import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=p
 import * as service from './service.js?v=dashboard-25';
 import * as ui from './ui.js';
 import * as excel from './excel.js';
-import {createPages} from './pages.js?v=ui-quickchat-1';
+import {createPages} from './pages.js?v=reports-finance-2026-2';
 import {createActions} from './actions.js?v=polish-19';
 import {bindGoalCards,goalCards,goalLabels,showGoal} from './goals.js?v=bilingual-18';
 import {channelLabel,courseRequest,linkFor,receptionControl,setContactConfig,socialControls} from './contact.js';
@@ -79,12 +79,13 @@ function go(page,params={}){
  state.page=page;Object.assign(state,params);setMenu(false,rail.classList.contains('open'));window.scrollTo(0,0);return render();
 }
 function setMenu(open,restoreFocus=false){
- const expanded=compactMenu.matches&&open;
- rail.classList.toggle('open',expanded);
- for(const trigger of [menu,visitorMenu])trigger.setAttribute('aria-expanded',String(expanded));
- rail.inert=compactMenu.matches&&!expanded;
- menuShade.hidden=!expanded;
- document.body.classList.toggle('menu-open',expanded);
+	const overlayMenu=compactMenu.matches||layout.classList.contains('visitor-mode');
+	const expanded=overlayMenu&&open;
+	rail.classList.toggle('open',expanded);
+	for(const trigger of [menu,visitorMenu])trigger.setAttribute('aria-expanded',String(expanded));
+	rail.inert=overlayMenu&&!expanded;
+	menuShade.hidden=!expanded;
+	document.body.classList.toggle('menu-open',expanded);
  if(expanded)menuClose.focus();
  else if(restoreFocus&&compactMenu.matches)(visitor.hidden?menu:visitorMenu).focus();
  if(!expanded&&restoreFocus)queueMicrotask(showEntryNotice);
@@ -127,11 +128,13 @@ function railAccount(isVisitor){
 }
 function navBar(){
  nav.innerHTML=menuList().map(page=>`<button data-nav="${page}"${state.page===page?' class="active" aria-current="page"':''}><img src="assets/${icons[page]}.png" alt=""><span>${html(page==='home'?'الرئيسية':titles[page])}</span></button>`).join('');
- railAccount(false);
- $('#page-title').textContent=titles[state.page];
- $('.top').classList.toggle('page-photo',state.page!=='home');
- $('.back').disabled=previousPages.length===0;
-}
+	 railAccount(false);
+	 $('#page-title').textContent=titles[state.page];
+	 $('.notice-group').hidden=state.page!=='home';
+	 $('.top').classList.toggle('page-photo',state.page!=='home');
+	 $('.top').classList.toggle('home-page',state.page==='home');
+	 $('.back').disabled=previousPages.length===0;
+	}
 async function render(){
  const token=++state.serial;dynamic=new Map();nextOp=0;navBar();
  updateReceptionContact();
@@ -387,12 +390,19 @@ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',hourCycle:'h
 const civil=Object.fromEntries(['ar','en'].map(locale=>[locale,new Intl.DateTimeFormat(
  locale==='ar'?'ar-SA-u-ca-gregory':'en-GB',{timeZone:'Asia/Riyadh',month:'short',day:'numeric',weekday:'short'}
 )]));
+const visitorTime=$('[data-visitor-time]'),visitorDate=$('[data-visitor-date]');
 function tick(){
  const now=new Date(),time=Object.fromEntries(parts.formatToParts(now).map(({type,value})=>[type,Number(value)]));
  const angles={hour:(time.hour%12+time.minute/60)*30,minute:(time.minute+time.second/60)*6,second:time.second*6};
- for(const [key,angle] of Object.entries(angles))document.getElementById(key).style.transform=`rotate(${angle}deg)`;
+ for(const [key,angle] of Object.entries(angles)){
+  document.getElementById(key).style.transform=`rotate(${angle}deg)`;
+  const hand=$(`[data-visitor-hand="${key}"]`);
+  if(hand)hand.style.transform=`rotate(${angle}deg)`;
+ }
  const dateLabel=civil[language].format(now);
  if(date.textContent!==dateLabel)date.textContent=dateLabel;
+ if(visitorTime)visitorTime.textContent=parts.format(now);
+ if(visitorDate&&visitorDate.textContent!==dateLabel)visitorDate.textContent=dateLabel;
 }
 tick();setInterval(tick,1000);
 document.addEventListener('skyrocket:language',tick);
@@ -403,6 +413,7 @@ function resetAccountView(){
  $('.bell-hint').hidden=true;
  $('[data-unread]',bottom).hidden=true;
  ++state.serial;previousPages.length=0;
+ layout.classList.remove('visitor-mode');
  state.page='home';state.course=0;state.tab='account';state.filter='';state.gradeEditCourse=null;
  ui.setDialogReturn(null);if($('#modal').open)ui.close();
  view.replaceChildren();nav.replaceChildren();
@@ -410,7 +421,7 @@ function resetAccountView(){
  accountView.hidden=true;setMenu(false);
 }
 function hideOutside(){
- visitor.hidden=true;visitorContent.replaceChildren();signin.hidden=true;layout.hidden=false;accountView.hidden=false;window.scrollTo(0,0);
+ layout.classList.remove('visitor-mode');visitor.hidden=true;visitorContent.replaceChildren();signin.hidden=true;layout.hidden=false;accountView.hidden=false;window.scrollTo(0,0);
 }
 function openSignIn(expired=false){
  resetAccountView();
@@ -439,7 +450,7 @@ async function openDemo(role,keepMenu=false){
 }
 function showVisitor(keepMenu=false){
  sessionStorage.removeItem(demoRoleStorage);
- resetAccountView();signin.hidden=true;visitor.hidden=false;layout.hidden=false;
+ resetAccountView();signin.hidden=true;visitor.hidden=false;layout.hidden=false;layout.classList.add('visitor-mode');
  railAccount(true);
  nav.innerHTML=[
   ['الرئيسية','visitor-home','house'],['المسارات والاختبارات','visitor-goals','book-open'],

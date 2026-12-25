@@ -28,19 +28,21 @@ export function financeMonth(stamp){
 }
 export function financeSummary({payments,expenses},selectedYear,now=new Date()){
  const totals={income:0,expenses:0},undated={income:0,expenses:0},buckets=new Map();
- const currentYear=monthKey(now).slice(0,4), years=new Set([currentYear]);
+		const currentYear=String(Math.max(2026,Number(monthKey(now).slice(0,4))));
+		const lastYear=Number(currentYear)+5;
+		const years=new Set(Array.from({length:lastYear-2026+1},(_,index)=>String(2026+index)));
  for(const [kind,rows] of [['income',payments],['expenses',expenses]]){
   for(const row of rows){
    const amount=Math.round(Number(row.amount)*100);
    totals[kind]+=amount;
    const key=financeMonth(row.created);
    if(!key){undated[kind]+=amount;continue;}
-   years.add(key.slice(0,4));
+	  if(Number(key.slice(0,4))>=2026)years.add(key.slice(0,4));
    if(!buckets.has(key))buckets.set(key,{income:0,expenses:0});
    buckets.get(key)[kind]+=amount;
   }
  }
- const year=years.has(String(selectedYear))?String(selectedYear):currentYear;
+	 const year=years.has(String(selectedYear))?String(selectedYear):currentYear;
  const breakdown=Array.from({length:12},(_,i)=>{
   const key=year+'-'+String(i+1).padStart(2,'0');
   return {label:monthFormat.format(new Date(Date.UTC(Number(year),i,1))),...buckets.get(key)};

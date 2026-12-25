@@ -6,7 +6,7 @@ import {bookCourse} from './book-access.js';
 import {announcementStrip} from './announcements.js?v=bilingual-18';
 import {socialControls} from './contact.js';
 import {goalCards,goalLabels} from './goals.js?v=bilingual-18';
-import {weeks,gradeRating,gradeAverage,financeSummary,financeDate,financeMonth} from './summary.js';
+import {weeks,gradeRating,gradeAverage,financeSummary,financeDate,financeMonth} from './summary.js?v=finance-years-2026';
 export function createPages(d){
  const {api,list,state,card,toolbar,button,op,go,render,html,value,table,cell,actionGroup,number,id,opt,options,courseBar,filterBar,getCourses,selected,staff,hasRole,canManageGoalTests,user,isLive}=d;
  const act=d.actions;
@@ -97,7 +97,7 @@ export function createPages(d){
    goalCards()+social+card('الوصول السريع',toolbar(link('لوحة التحكم','control'),link('الدورات','courses'),...(hasRole('reception')?[]:[link('المعمل','lab'),link('الاختبارات','exams')])));
  },
  async about(){
-  return `<section class="about-intro"><img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en"><h2>معهد سكاي روكيت للتدريب</h2><p>نساعد المتدربين على تطوير لغتهم الإنجليزية من خلال دروس في المحادثة والاستماع والتطبيق العملي. نبدأ بتحديد المستوى ونوفّر للمتدرب مكانًا واحدًا لمتابعة دروسه ونتائجه.</p>${toolbar(button('استعرض الدورات',{nav:'courses',cls:'primary'}))}</section>
+  return `<section class="about-intro"><img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en"><p class="about-wordmark" lang="en" dir="ltr">Skyrocket</p><h2>معهد سكاي روكيت للتدريب</h2><p>نساعد المتدربين على تطوير لغتهم الإنجليزية من خلال دروس في المحادثة والاستماع والتطبيق العملي. نبدأ بتحديد المستوى ونوفّر للمتدرب مكانًا واحدًا لمتابعة دروسه ونتائجه.</p>${toolbar(button('استعرض الدورات',{nav:'courses',cls:'primary'}))}</section>
    <section class="social-panel" aria-label="وسائل التواصل"><h2>تواصل معنا</h2><div>${socialControls()}</div></section>`;
  },
  async control(){
@@ -240,7 +240,7 @@ export function createPages(d){
   const units=[...new Set(rows.map(r=>r.unit))];
   const edits=manager||isLive()?toolbar(op('إضافة درس',()=>act.lessonForm(null,'theory'),'primary'),
    op('استيراد ملف',()=>act.importMaterial('office')),manager?[op('استيراد حزمة المنهج',act.importPack)]:[]):'';
-  let flow='';
+  let curriculumCell='';
   if(curriculum){
    const stage=curriculum.stage;
    const action=manager?(stage==='draft'
@@ -248,23 +248,29 @@ export function createPages(d){
     :op('سحب المنهج من الجميع',()=>moveCurriculum(cid,'withdraw'),'danger')):
     stage==='supervisor'?op('إرسال المنهج للمعلم والطلاب',()=>moveCurriculum(cid,'send'),'primary'):
      stage==='learners'?op('سحب المنهج من المعلم والطلاب',()=>moveCurriculum(cid,'recall'),'danger'):'';
-   flow=card('حالة المنهج',`<p role="status">${curriculumLabels[stage]}</p>`+toolbar(action||''));
+   curriculumCell=`<div class="curriculum-overview-cell"><h3>حالة المنهج</h3><p role="status">${curriculumLabels[stage]}</p>${action?toolbar(action):''}</div>`;
   }
-  const bookCards=book.visible?card('كتاب الإنجليزية A1',toolbar(bookLink('فتح الكتاب الكامل')))+unitCards():'';
-  return card('المناهج والدروس',courseBar(courses)+edits)+flow+bookCards+
+  const bookCell=book.visible?`<div class="curriculum-overview-cell"><h3>كتاب الإنجليزية A1</h3><p class="muted">الوحدات والكتاب الكامل</p>${bookLink('فتح الكتاب الكامل')}</div>`:'';
+  const overview=curriculumCell||bookCell?card('حالة المنهج وكتاب الإنجليزية A1',`<div class="curriculum-overview-grid">${curriculumCell}${bookCell}</div>`):'';
+  const bookUnits=book.visible?unitCards():'';
+  return card('المناهج والدروس',courseBar(courses)+edits)+overview+bookUnits+
    units.map(unit=>card('الوحدة '+unit,lessonList(rows.filter(r=>r.unit===unit),manager||isLive()))).join('');
  },
- async received(){
-  const courses=await representative(),cid=state.course;
-  const header=card('الدروس المستلمة',courseBar(courses));
-  if(!cid)return header;
-  const [lessons,book]=await Promise.all([api('lessons',{course:cid}),bookStatus(cid)]);
-  const records=list(lessons);
-  const units=[...new Set(records.map(row=>row.unit))];
-  return header+(book.visible?unitCards()+card('الكتاب الكامل',toolbar(bookLink('فتح كتاب الإنجليزية A1'))):'')+
-   units.map(unit=>card('الوحدة '+unit,lessonList(records.filter(row=>row.unit===unit),false))).join('')+
-   (!book.visible&&!units.length?card('','<p class="muted">لا توجد وحدات مرسلة لهذه الدورة.</p>'):'');
- },
+	 async received(){
+	  const courses=await representative(),cid=state.course;
+	  const header=card('الدروس المستلمة',courseBar(courses));
+	  if(!cid)return header;
+	  const [lessons,book,curriculum]=await Promise.all([api('lessons',{course:cid}),bookStatus(cid),
+	   isLive()?null:api('curriculum.status',{course:cid})]);
+	  const records=list(lessons);
+	  const units=[...new Set(records.map(row=>row.unit))];
+	  const curriculumCell=curriculum?`<div class="curriculum-overview-cell"><h3>حالة المنهج</h3><p role="status">${curriculumLabels[curriculum.stage]??status(curriculum.stage)}</p></div>`:'';
+	  const bookCell=book.visible?`<div class="curriculum-overview-cell"><h3>كتاب الإنجليزية A1</h3><p class="muted">الوحدات والكتاب الكامل</p>${bookLink('فتح الكتاب الكامل')}</div>`:'';
+	  const overview=curriculumCell||bookCell?card('حالة المنهج وكتاب الإنجليزية A1',`<div class="curriculum-overview-grid">${curriculumCell}${bookCell}</div>`):'';
+	  return header+overview+(book.visible?unitCards():'')+
+	   units.map(unit=>card('الوحدة '+unit,lessonList(records.filter(row=>row.unit===unit),false))).join('')+
+	   (!curriculumCell&&!book.visible&&!units.length?card('','<p class="muted">لا توجد وحدات مرسلة لهذه الدورة.</p>'):'');
+	 },
  async homework(){
   const courses=await representative(),cid=state.course;
   if(!cid)return courseBar(courses)+emptyCourse();
@@ -307,9 +313,8 @@ export function createPages(d){
   return card('الشهادات الصادرة',toolbar(staff()?[op('إصدار شهادات المؤهلين',act.certIssue,'primary')]:[])+table(rows,[['name','المتدرب'],['course_name','الدورة'],['public_number','رقم الشهادة'],['score','النتيجة']],r=>op('عرض الشهادة',()=>act.certificate(r))+(staff()?op('حذف',()=>act.remove('الشهادة','certificate.delete',{id:r.id}),'danger'):'')));
  },
  async reports(){
-  const actions=toolbar(link('كشف بأسماء المتدربين','registered'),op('تصدير الأسماء Excel',async()=>act.exportStudents(list(await api('export')))),link('كشف نتائج الدورات','grades'),link('كشف الحضور والانصراف','attendance'));
-  const communications=`<div class="report-final-actions">${op('حفظ نسخة احتياطية',act.backup)}${link('الرسائل والإعلانات','messages')}</div>`;
-  return card('كشوف المتدربين والتقارير',actions+communications);
+	const actions=toolbar(op('حفظ نسخة احتياطية',act.backup),link('الرسائل والإعلانات','messages'),link('كشف بأسماء المتدربين','registered'),op('تصدير الأسماء Excel',async()=>act.exportStudents(list(await api('export')))),link('كشف نتائج الدورات','grades'),link('كشف الحضور والانصراف','attendance'));
+	return card('كشوف المتدربين والتقارير',`<div class="reports-actions" role="region" aria-label="أزرار التقارير، قابلة للتمرير أفقيًا" tabindex="0">${actions}</div>`);
  },
  async finance(){
   const r=await api('finance.records');

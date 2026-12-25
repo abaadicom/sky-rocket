@@ -393,15 +393,6 @@ dialog:has(.certificate){width:min(calc(100% - 18px),1060px);padding:12px}
   display:block;position:fixed;inset:0;z-index:11;border:0;border-radius:0;
   background:#091b37a1;
  }
- .top.page-photo{
-  min-height:84px;padding:8px 9px;background:
-   linear-gradient(270deg,#0c2340 10%,#0c2340e8 53%,#0c23407a 100%),
-   url("assets/institute-banner.jpg") left 47% / cover;
-  border-radius:14px;
- }
- .top.page-photo h1{color:#fff;font-size:clamp(1rem,4.6vw,1.4rem);line-height:1.35}
- .top.page-photo .title{min-width:0;gap:5px}
- .top.page-photo .icon{flex:none;width:40px;height:42px}
  .announcement-open{gap:7px;font-size:.84rem}
  .announcement-badge{padding-inline:7px;font-size:.73rem}
  .goal-section{padding-inline:10px}
@@ -412,7 +403,7 @@ dialog:has(.certificate){width:min(calc(100% - 18px),1060px);padding:12px}
  #top{padding-bottom:0}
 }
 
-.visitor{width:min(100%,850px);margin-inline:auto;padding:calc(16px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.visitor{width:100%;max-width:none;min-height:100dvh;margin:0;padding:calc(16px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
 .visitor-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .visitor-top{
  padding:7px 10px;background:#fff;border:1px solid #dbe6f2;
@@ -490,6 +481,16 @@ dialog:has(.certificate){width:min(calc(100% - 18px),1060px);padding:12px}
 .curriculum-unit .action{display:inline-grid;place-items:center;flex-shrink:0;padding:3px 10px;font-size:.82rem;white-space:nowrap}
 @media(max-width:720px){.curriculum-units{grid-template-columns:1fr}}
 
+.curriculum-overview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden;border:1px solid var(--border);border-radius:11px;background:#fff}
+.curriculum-overview-cell{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:12px 14px;background:#fff}
+.curriculum-overview-cell+.curriculum-overview-cell{border-inline-start:1px solid var(--border)}
+.curriculum-overview-cell h3{margin:0;color:#123960;font-size:1rem}
+.curriculum-overview-cell p{margin:0}
+.curriculum-overview-cell .actionbar{margin:2px 0 0}
+.curriculum-overview-cell .actionbar .action{max-width:100%;white-space:normal;text-align:center}
+.curriculum-overview-cell .sample-course-link{width:max-content;max-width:100%}
+@media(max-width:720px){.curriculum-overview-grid{grid-template-columns:1fr}.curriculum-overview-cell+.curriculum-overview-cell{border-inline-start:0;border-top:1px solid var(--border)}}
+
 .visitor-browse{
  display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin:12px 0 0;
  padding:8px 14px;border:0;border-radius:13px;color:#032042;background:#d4eefc;
@@ -504,7 +505,7 @@ dialog:has(.certificate){width:min(calc(100% - 18px),1060px);padding:12px}
 .home-slide[hidden]{display:none}
 .home-slide:not([hidden]){animation:home-reveal .8s ease-out}
 @keyframes home-reveal{from{opacity:0.25}to{opacity:1}}
-.home-slide-image{position:absolute;inset:0 auto 0 0;height:100%;width:100%;object-fit:cover;object-position:left center}
+.home-slide-image{position:absolute;inset:0 auto 0 0;height:100%;width:100%;object-fit:contain;object-position:left center}
 .home-slide::after{
  content:"";position:absolute;inset:0;
  background:linear-gradient(90deg,transparent 25%,#06152a40 48%,#06152a 83%);
@@ -934,3 +935,109 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 .quick-chat-demo{padding:7px 9px;border-radius:8px;background:#fff4df;color:#815017;font-size:.78rem;line-height:1.45}
 #modal-body .support-composer textarea{min-height:70px}
 @media print{#reception-contact{display:none!important}}
+
+/* Keep the established layout while tightening the desktop rail and home header. */
+#rail #nav button{grid-template-columns:18px minmax(0,1fr);gap:5px;min-height:38px;padding-inline:5px;white-space:nowrap;line-height:1.15;font-size:clamp(.8rem,.9vw,.9rem)}
+#rail #nav button::after{display:none}
+#rail #nav button>span{min-width:0;white-space:nowrap;line-height:1.15}
+#rail #nav button img{width:18px;height:18px}
+@media(max-width:900px){.layout{grid-template-columns:190px minmax(0,1fr)}aside{padding-inline:8px}#rail #nav button{font-size:.8rem}}
+
+.top.home-page{position:relative;min-height:56px;margin-bottom:13px}
+.top.home-page .title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 220px);justify-content:center;z-index:1}
+.top.home-page .title .back{display:none}
+.top.home-page .title h1{position:relative;padding:0 5px 8px;font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.35;text-align:center;white-space:nowrap}
+.top.home-page .title h1::after{content:"";position:absolute;left:50%;bottom:0;width:min(190px,78%);height:3px;transform:translateX(-50%);border-radius:99px;background:linear-gradient(90deg,transparent,#65c9e2 18%,#1b5dab 50%,#65c9e2 82%,transparent);box-shadow:0 1px 5px #2470b54d}
+.top.home-page .top-tools{position:relative;z-index:2;max-width:46%;justify-content:flex-start}
+.home-period select{width:100px;min-height:34px;padding:3px 7px;border-radius:6px;font-size:.75rem}
+.home-carousel{min-height:clamp(190px,25vw,320px)}
+@media(max-width:650px){
+ .top.home-page{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:0;margin-bottom:10px}
+ .top.home-page .title{position:relative;left:auto;top:auto;transform:none;width:100%;max-width:none;min-height:43px}
+ .top.home-page .title .mobile-menu{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);z-index:2}
+ .top.home-page .top-tools{position:static;width:100%;max-width:none;margin:0;justify-content:space-between}
+ .home-period select{width:92px;min-height:32px;padding:2px 6px;font-size:.71rem}
+ .home-carousel{min-height:190px}
+}
+
+/* Visitor mode shares the standard role layout: fixed right rail and full left content. */
+.layout.visitor-mode{display:grid;max-width:1600px;min-height:100dvh}
+.layout.visitor-mode .visitor{width:auto;max-width:none;min-height:100dvh;margin:0}
+@media(max-width:650px){.layout.visitor-mode{display:block;min-height:100dvh}}
+
+/* All non-home pages share the compact institute-photo header; the bell remains home-only. */
+.top.page-photo{
+ min-height:82px;padding:8px 12px;margin-bottom:14px;border-radius:14px;
+ background:linear-gradient(270deg,#0c2340 10%,#0c2340e8 53%,#0c23407a 100%),url("assets/institute-banner.jpg") left center / auto 100% no-repeat;
+}
+.top.page-photo h1{color:#fff;font-size:clamp(1.05rem,1.55vw,1.4rem);line-height:1.35}
+.top.page-photo .title{min-width:0;gap:7px}
+.top.page-photo .icon{flex:none;color:#113662;background:#fff;border-color:#dbe6f2}
+.top.page-photo .icon:hover{background:#e6f0ff}
+.top.page-photo .top-tools{display:none!important}
+@media(max-width:650px){
+ .top.page-photo{min-height:72px;padding:8px 9px;margin-bottom:10px}
+ .top.page-photo h1{font-size:clamp(1rem,4.6vw,1.4rem)}
+ .top.page-photo .title{gap:5px}
+ .top.page-photo .icon{width:40px;height:42px}
+}
+
+/* Keep the photo frames unchanged while showing the full artwork inside them. */
+.hero{background-size:auto,auto 100%;background-position:center,left center}
+.custom-banner{object-fit:contain;object-position:left center}
+.home-slide-step .home-slide-image{object-fit:contain}
+
+/* Keep report actions together on a single accessible horizontal strip. */
+.reports-actions{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;scrollbar-width:thin}
+.reports-actions .actionbar{width:max-content;min-width:100%;flex-wrap:nowrap;justify-content:flex-start;gap:6px;margin:10px 0 5px}
+.reports-actions .actionbar .action{flex:0 0 auto;font-size:.8rem;padding-inline:7px;white-space:nowrap}
+
+
+/* v44: Riyadh clock for the visitor header, without changing the shared sidebar clock IDs. */
+.visitor-top{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px}
+.visitor-identity{grid-column:1}
+.visitor-clock-wrap{grid-column:2;min-width:0}
+.visitor-top>.action{grid-column:3}
+.visitor-clock{display:flex;align-items:center;gap:6px;padding:4px 7px;border:1px solid #dbe6f2;border-radius:12px;background:linear-gradient(145deg,#fff,#f0f6fc);color:#12375d;box-shadow:0 2px 8px #102d5010}
+.visitor-clock-face{position:relative;flex:none;width:36px;height:36px;border:2px solid #a9c2dc;border-radius:50%;background:radial-gradient(circle,#fff 0 28%,#edf4fb 29% 100%);box-shadow:inset 0 0 0 2px #ffffff}
+.visitor-clock-face::before{content:"";position:absolute;inset:3px;border-radius:50%;background:repeating-conic-gradient(from 0deg,#547392 0 1deg,transparent 1deg 30deg);mask:radial-gradient(circle,transparent 0 72%,#000 75%)}
+.visitor-clock-face i{position:absolute;left:calc(50% - 1px);bottom:50%;width:2px;height:10px;border-radius:2px;background:#17446f;transform-origin:50% 100%;transform:rotate(0deg)}
+.visitor-clock-face i:nth-child(2){height:13px;width:1.6px;background:#216caa}
+.visitor-clock-face i:nth-child(3){height:15px;width:1px;background:#e17f60}
+.visitor-clock-face i:nth-child(3)::after{content:"";position:absolute;left:-1px;bottom:-2px;width:3px;height:3px;border-radius:50%;background:#e17f60}
+.visitor-clock-details{display:grid;gap:2px;justify-items:center;line-height:1.1;white-space:nowrap}
+.visitor-clock-details [data-visitor-time]{font-size:.81rem;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.visitor-clock-details>span{display:flex;align-items:center;gap:4px;color:#60758b;font-size:.6rem}
+.visitor-clock-details small{font-size:.58rem;color:#2672a5;font-weight:750}
+.about-intro>img.sky-brand-en{display:none!important}
+.about-wordmark{display:inline-flex;align-items:center;min-height:43px;margin:9px 0 2px;padding:3px 13px;border:1px solid #ffffff62;border-radius:11px;background:linear-gradient(135deg,#ffffff2a,#72d9ff12);box-shadow:0 8px 24px #02172d55;color:#fff;font:900 clamp(1.55rem,4.4vw,2.35rem)/1.1 system-ui,sans-serif;letter-spacing:.055em;text-shadow:0 2px 10px #001a3b}
+/* Fade image edges into the navy canvas; object-fit stays contain so faces and figures are never cropped. */
+.home-slide .home-slide-image{width:60%;mask-image:linear-gradient(90deg,#000 0%,#000 58%,#0009 77%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 58%,#0009 77%,transparent 100%)}
+.home-slide::after{background:linear-gradient(90deg,transparent 35%,#06152a12 50%,#06152a50 68%,#06152a 86%,#06152a 100%)}
+.home-slide-custom .home-slide-image{width:100%;mask-image:linear-gradient(90deg,#000 0%,#000 56%,#0009 79%,transparent 100%);-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 56%,#0009 79%,transparent 100%)}
+.home-slide-custom::after{background:linear-gradient(90deg,#06152a10 0%,#06152a30 42%,#06152ad9 70%,#06152a 100%)}
+@media(max-width:650px){
+ .visitor-top{gap:6px;padding:6px 8px}
+ .visitor-brand{width:clamp(98px,31vw,132px);height:42px}
+ .visitor-clock{gap:4px;padding:3px 5px}
+ .visitor-clock-face{width:32px;height:32px}
+ .visitor-clock-details [data-visitor-time]{font-size:.75rem}
+ .visitor-clock-details>span{font-size:.55rem}
+ .visitor-clock-details small{font-size:.54rem}
+ .home-slide .home-slide-image{width:76%}
+}
+@media(max-width:480px){
+ .visitor-top{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"identity install" "clock clock";gap:4px 8px}
+ .visitor-identity{grid-area:identity;min-width:0}
+ .visitor-clock-wrap{grid-area:clock;justify-self:center}
+ .visitor-top>.action{grid-area:install}
+}
+@media(max-width:360px){
+ .visitor-top{padding:5px 6px;gap:3px 6px}
+ .visitor-brand{width:clamp(88px,29vw,104px);height:38px}
+ .visitor-clock-face{display:none}
+ .visitor-clock{padding:3px 10px}
+}
+/* The photograph itself stays at its natural proportions; only its right edge blends to the header color. */
+.top.page-photo{position:relative;isolation:isolate;overflow:hidden;background-color:#0c2340;background-image:linear-gradient(90deg,transparent 0,transparent 64px,#0c234040 122px,#0c2340 190px),url("assets/institute-banner.jpg");background-position:left center,left center;background-size:100% 100%,auto 100%;background-repeat:no-repeat}
+@media(max-width:650px){.top.page-photo{background-image:linear-gradient(90deg,transparent 0,transparent 56px,#0c234040 104px,#0c2340 168px),url("assets/institute-banner.jpg")}}

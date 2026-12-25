@@ -12,14 +12,13 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/skyrocket-mark-180.png">
-<link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-mark-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-mark-512.png">
-<link rel="icon" href="favicon.ico">
-<link rel="stylesheet" href="style.css?v=ui-quickchat-1">
-<script type="module" src="app.js?v=ui-quickchat-1"></script>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/skyrocket-app-v44-180.png">
+<link rel="apple-touch-icon-precomposed" sizes="180x180" href="assets/skyrocket-app-v44-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-app-v44-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-app-v44-512.png">
+<link rel="icon" href="assets/skyrocket-app-v44.ico">
+<link rel="stylesheet" href="style.css?v=review-2026-4">
+<script type="module" src="app.js?v=review-2026-4"></script>
 </head>
 <body>
 <main id="signin" class="signin" hidden>
@@ -53,6 +52,12 @@
    <div class="visitor-identity"><button class="icon mobile-menu" id="visitor-menu" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="rail">☰</button><div class="visitor-brand-stack">
     <div class="visitor-brand"><img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="معهد سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en"></div>
    </div></div>
+   <div class="visitor-clock-wrap">
+    <div class="visitor-clock" role="group" aria-label="الساعة بتوقيت الرياض">
+     <div class="visitor-clock-face" aria-hidden="true"><i data-visitor-hand="hour"></i><i data-visitor-hand="minute"></i><i data-visitor-hand="second"></i></div>
+     <div class="visitor-clock-details"><bdi data-visitor-time dir="ltr">--:--:--</bdi><span><span data-visitor-date></span><small>توقيت الرياض</small></span></div>
+    </div>
+   </div>
    <button class="action install-help" type="button" data-act="install-help">إضافة للشاشة</button>
   </header>
   <div id="visitor-content"></div>

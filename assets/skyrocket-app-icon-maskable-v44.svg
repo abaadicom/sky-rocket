@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Skyrocket">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#071d3a"/><stop offset=".5" stop-color="#0a3a70"/><stop offset="1" stop-color="#1269b8"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".26" r=".55"><stop offset="0" stop-color="#67d8f6" stop-opacity=".42"/><stop offset="1" stop-color="#67d8f6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".58" stop-color="#e7f7ff"/><stop offset="1" stop-color="#a9d9f3"/></linearGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe28a"/><stop offset="1" stop-color="#ff7e45"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(97 97) scale(.62)">
+    <circle cx="256" cy="187" r="207" fill="url(#glow)"/>
+    <path d="M68 279C105 143 194 78 352 64" fill="none" stroke="#8be7ff" stroke-opacity=".4" stroke-width="4" stroke-linecap="round"/>
+    <path d="M75 292C119 159 204 106 343 91" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="364" cy="78" r="8" fill="#ffd883"/><path d="m364 58 3 14 13 6-13 4-3 14-4-14-13-4 13-6z" fill="#fff3bd"/>
+    <g transform="rotate(31 256 194)">
+      <path d="M256 72c-46 45-58 105-42 165l42 37 42-37c16-60 4-120-42-165z" fill="url(#body)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+      <path d="M218 202c-26 15-42 39-47 72l54-17 13-27zM294 202c26 15 42 39 47 72l-54-17-13-27z" fill="#56c8ed" stroke="#c9f3ff" stroke-width="4" stroke-linejoin="round"/>
+      <circle cx="256" cy="160" r="24" fill="#0a3c70" stroke="#63d7f5" stroke-width="7"/><circle cx="256" cy="160" r="10" fill="#d5f8ff"/>
+      <path d="M239 267c-3 20 2 37 17 56 15-19 20-36 17-56l-17 12z" fill="url(#flame)"/><path d="M248 273c0 12 3 22 8 31 5-9 8-19 8-31l-8 6z" fill="#fff8cf"/>
+    </g>
+    <path d="M93 315c44 34 93 46 148 37" fill="none" stroke="#65d5f2" stroke-opacity=".3" stroke-width="3" stroke-linecap="round"/>
+    <text x="256" y="367" text-anchor="middle" fill="#fff" font-family="Arial,DejaVu Sans,sans-serif" font-size="82" font-weight="900" textLength="188" lengthAdjust="spacingAndGlyphs">SKY</text>
+    <text x="256" y="437" text-anchor="middle" fill="#fff" font-family="Arial,DejaVu Sans,sans-serif" font-size="72" font-weight="900" textLength="354" lengthAdjust="spacingAndGlyphs">ROCKET</text>
+    <text x="256" y="473" text-anchor="middle" fill="#aeeeff" font-family="Arial,DejaVu Sans,sans-serif" font-size="15" font-weight="700" letter-spacing="2" textLength="210" lengthAdjust="spacingAndGlyphs">TRAINING INSTITUTE</text>
+  </g>
+</svg>

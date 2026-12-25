@@ -1,4 +1,4 @@
-const CACHE_NAME = 'skyrocket-shell-v39';
+const CACHE_NAME = 'skyrocket-shell-v44';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -6,9 +6,22 @@ const SHELL_FILES = [
   './style.css',
   './apple-touch-icon.png',
   './apple-touch-icon-precomposed.png',
+  './assets/apple-touch-icon-v44.png',
   './assets/skyrocket-mark-180.png',
   './assets/skyrocket-mark-192.png',
   './assets/skyrocket-mark-512.png',
+  './assets/skyrocket-mark-768.png',
+  './assets/skyrocket-rounded-180.png',
+  './assets/skyrocket-rounded-192.png',
+  './assets/skyrocket-rounded-512.png',
+  './assets/skyrocket-rounded-768.png',
+  './assets/skyrocket-rounded.ico',
+  './assets/skyrocket-app-v44-180.png',
+  './assets/skyrocket-app-v44-192.png',
+  './assets/skyrocket-app-v44-512.png',
+  './assets/skyrocket-app-v44-768.png',
+  './assets/skyrocket-app-v44-maskable-768.png',
+  './assets/skyrocket-app-v44.ico',
   './assets/skyrocket-brand.svg',
 ];
 
