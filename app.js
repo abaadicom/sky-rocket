@@ -124,7 +124,7 @@ function railAccount(isVisitor){
  profile.hidden=localMode||!account;
  profile.textContent=account?(account.name||account.username)+' · '+roles[account.role]:'';
  $('.logo',rail).href=isVisitor?'#visitor':'#top';
- $('.clock-wrap',rail).hidden=isVisitor;
+ $('.clock-wrap',rail).hidden=false;
 }
 function navBar(){
  nav.innerHTML=menuList().map(page=>`<button data-nav="${page}"${state.page===page?' class="active" aria-current="page"':''}><img src="assets/${icons[page]}.png" alt=""><span>${html(page==='home'?'الرئيسية':titles[page])}</span></button>`).join('');

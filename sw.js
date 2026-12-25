@@ -1,12 +1,12 @@
-const CACHE_NAME = 'skyrocket-shell-v44';
+const CACHE_NAME = 'skyrocket-shell-v45';
 const SHELL_FILES = [
   './',
   './index.html',
-  './manifest.webmanifest',
+  './manifest.webmanifest?v=review-2026-5',
   './style.css',
   './apple-touch-icon.png',
   './apple-touch-icon-precomposed.png',
-  './assets/apple-touch-icon-v44.png',
+  './assets/apple-touch-icon-v45.png',
   './assets/skyrocket-mark-180.png',
   './assets/skyrocket-mark-192.png',
   './assets/skyrocket-mark-512.png',
@@ -16,12 +16,12 @@ const SHELL_FILES = [
   './assets/skyrocket-rounded-512.png',
   './assets/skyrocket-rounded-768.png',
   './assets/skyrocket-rounded.ico',
-  './assets/skyrocket-app-v44-180.png',
-  './assets/skyrocket-app-v44-192.png',
-  './assets/skyrocket-app-v44-512.png',
-  './assets/skyrocket-app-v44-768.png',
-  './assets/skyrocket-app-v44-maskable-768.png',
-  './assets/skyrocket-app-v44.ico',
+  './assets/skyrocket-app-v45-180.png',
+  './assets/skyrocket-app-v45-192.png',
+  './assets/skyrocket-app-v45-512.png',
+  './assets/skyrocket-app-v45-768.png',
+  './assets/skyrocket-app-v45-maskable-768.png',
+  './assets/skyrocket-app-v45.ico',
   './assets/skyrocket-brand.svg',
 ];
 
