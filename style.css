@@ -1065,6 +1065,25 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
  .visitor-clock-details small{display:none}
  .visitor-top>.action{padding-inline:4px;font-size:.68rem}
 }
+/* v47: keep both carousel actions clear of the overlaid slide indicators on phones and tablets. */
+@media(max-width:900px){
+ .home-slide-copy{padding-top:10px;padding-bottom:47px}
+ .home-slide-copy :is(h1,h2){font-size:clamp(1.1rem,4.5vw,1.45rem);line-height:1.12}
+ .home-slide-step :is(h1,h2){font-size:clamp(1.15rem,4.6vw,1.55rem)}
+ .home-slide-copy .home-slide-label{font-size:clamp(.68rem,2.8vw,.82rem)}
+ .home-slide-description{margin:6px 0 9px;font-size:clamp(.68rem,2.8vw,.78rem);line-height:1.28}
+ .home-slide-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;width:100%;max-inline-size:100%}
+ .home-slide-action{min-height:31px;padding:3px 4px;font-size:clamp(.58rem,2.6vw,.69rem);line-height:1.12;overflow-wrap:anywhere}
+ .home-slide-action:first-child{white-space:normal}
+ .home-slide-controls{bottom:6px}
+}
+@media(min-width:651px) and (max-width:1100px){
+ .home-carousel{min-height:clamp(320px,38vw,370px)}
+}
+@media(max-width:360px){
+ .home-slide-copy{width:68%;padding-inline-start:30px}
+ .home-slide-action{padding-inline:3px;font-size:clamp(.56rem,2.5vw,.63rem)}
+}
 @media(max-width:360px){
  .visitor-top{gap:3px 5px;padding:5px}
  .visitor-brand{width:clamp(84px,26vw,94px);height:36px}
