@@ -1099,6 +1099,8 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 /* Review v48: selected circular trainee-distribution design. */
 .distribution-card{display:grid;align-content:start;gap:11px}
 .distribution-card .section-head{min-height:25px}
+.distribution-card .section-head>div{min-width:0}
+.distribution-scope{display:block;margin-top:3px;color:#425c79;font-size:.76rem;line-height:1.45}
 .distribution-total{color:#526984;font-size:.75rem;white-space:nowrap}
 .distribution-focus{display:flex;flex-direction:column;align-items:center;gap:8px;padding:7px 8px 0}
 .distribution-donut{width:126px;flex:none;box-shadow:0 8px 20px #144ca21a;background:radial-gradient(closest-side,#fff 72%,transparent 74%),conic-gradient(#1d5ac3 0 var(--portion),#e68739 var(--portion) var(--pass-end),#8a96a5 var(--pass-end) 100%)}
@@ -1127,6 +1129,7 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 .distribution-meter-track i:nth-child(3){flex:0 0 var(--failed-share);background:#8a96a5}
 .distribution-foot{display:flex;justify-content:space-between;gap:8px;color:#526984;font-size:.67rem}
 .distribution-foot strong{color:#183959;text-align:end}
+.staff-permission-note{padding:9px 11px;border-inline-start:3px solid #e68739;border-radius:6px;background:#fff7ed;color:#526984;font-size:.82rem}
 @media(max-width:650px){.distribution-donut{width:132px}.distribution-card{gap:9px}.distribution-tiles{gap:6px}.distribution-tile{padding-inline:3px}.distribution-tile small{font-size:.61rem}}
 
 
@@ -1173,14 +1176,6 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 .dashboard-courses .record-table{table-layout:fixed}
 .dashboard-courses .record-table td:nth-child(2) .cell-value{direction:ltr;unicode-bidi:isolate}
 .courses-count{padding:4px 10px;border:1px solid #cce7dd;border-radius:30px;background:#effaf6;color:#16835d;font-size:.75rem;font-weight:800;white-space:nowrap}
-.registration-permission-grid{display:grid;gap:7px}
-.registration-permission-head,.registration-permission-row{display:grid;grid-template-columns:minmax(130px,1.2fr) repeat(2,minmax(0,1fr));align-items:center;gap:9px}
-.registration-permission-head{padding:9px 12px;border-radius:10px;background:#edf3fa;color:#254566;font-size:.83rem;text-align:center}
-.registration-permission-row{padding:9px 12px;border:1px solid #e0e8f1;border-radius:10px;background:#fff}
-.registration-permission-row>strong{text-align:start;color:#173b63}
-.registration-permission-row>div{display:flex;align-items:center;justify-content:center;min-width:0}
-.registration-permission-row .action{min-height:36px;padding:5px 10px;font-size:.78rem;white-space:nowrap}
-.permission-fixed{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border:1px solid #cbdcec;border-radius:30px;background:#f4f8fc;color:#315a80;font-size:.75rem;font-weight:750;white-space:nowrap}
 @media(min-width:761px){.dashboard-courses .record-table th:nth-child(1),.dashboard-courses .record-table td:nth-child(1){width:34%}.dashboard-courses .record-table th:nth-child(2),.dashboard-courses .record-table td:nth-child(2){width:20%}.dashboard-courses .record-table th:nth-child(n+3),.dashboard-courses .record-table td:nth-child(n+3){width:15.33%}}
 @media(max-width:650px){
  .peak-month-card{gap:9px}
@@ -1190,9 +1185,26 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
  .peak-month-stats span{font-size:.65rem}
  .distribution-legend{gap:3px;padding-inline:3px}
  .distribution-legend span{gap:3px;font-size:.61rem}
- .registration-permission-head{display:none}
- .registration-permission-row{grid-template-columns:minmax(0,1fr);gap:7px;padding:10px}
- .registration-permission-row>strong{text-align:center}
- .registration-permission-row>div{justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #edf1f6}
- .registration-permission-row .mobile-label{display:block;color:#526984;font-size:.78rem;font-weight:750}
+}
+
+/* Full-screen enrollment form without changing the size of other dialogs. */
+dialog.registration-form-dialog{position:fixed;inset:0;margin:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;padding:clamp(16px,2.5vw,30px);overflow:hidden;border:0;border-radius:0;display:flex;flex-direction:column}
+dialog.registration-form-dialog .dialog-head{flex:none;width:min(100%,1200px);margin-inline:auto;padding-bottom:12px;border-bottom:1px solid var(--border)}
+dialog.registration-form-dialog #modal-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:16px 0 calc(18px + env(safe-area-inset-bottom))}
+dialog.registration-form-dialog #modal-body>.terms-inline{max-width:1000px;margin:0 auto 14px}
+dialog.registration-form-dialog #modal-body>form.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px 20px;width:min(100%,1000px);margin-inline:auto}
+dialog.registration-form-dialog #modal-body>form.fields>.check-line,
+dialog.registration-form-dialog #modal-body>form.fields>.feedback,
+dialog.registration-form-dialog #modal-body>form.fields>.actionbar{grid-column:1/-1}
+dialog.registration-form-dialog #modal-body>form.fields>label>.registration-lookup{display:block;margin:5px 0 0;font-size:.78rem;line-height:1.4}
+dialog.registration-form-dialog #modal-body>form.fields>label>.registration-lookup:empty{display:none}
+dialog.registration-form-dialog #modal-body>form.fields>.feedback:empty{display:none}
+dialog.registration-form-dialog #modal-body>form.fields>.actionbar{justify-content:center;margin:8px 0 0;padding:12px 0 max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+dialog.registration-form-dialog #modal-body>form.fields>.actionbar .action{min-width:min(240px,100%);min-height:48px}
+@media(max-width:650px){
+ dialog.registration-form-dialog{padding:max(10px,env(safe-area-inset-top)) 14px 0}
+ dialog.registration-form-dialog .dialog-head{padding-bottom:9px}
+ dialog.registration-form-dialog .dialog-head h2{font-size:1.12rem}
+ dialog.registration-form-dialog #modal-body{padding-top:12px}
+ dialog.registration-form-dialog #modal-body>form.fields{grid-template-columns:minmax(0,1fr);gap:10px}
 }

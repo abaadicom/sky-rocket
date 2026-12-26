@@ -100,7 +100,7 @@ export function createPages(d){
   const shareOf=n=>count?Math.round(100*n/count):0;
   const trainingShare=shareOf(training),passedShare=shareOf(passed),failedShare=shareOf(failed);
   const distributionCard=hasRole('manager')?`<article class="card distribution-card">
-    <div class="section-head"><h2>توزيع المتدربين</h2><span class="distribution-total"><bdi class="dashboard-number">${dashboardNumber(stats.students)}</bdi> الإجمالي</span></div>
+    <div class="section-head"><div><h2>توزيع المتدربين</h2><small class="distribution-scope">يشمل جميع الدورات في بيانات العرض الحالية، وليس دورة أو فترة محددة</small></div><span class="distribution-total"><bdi class="dashboard-number">${dashboardNumber(stats.students)}</bdi> الإجمالي</span></div>
     <div class="distribution-focus"><div class="donut distribution-donut" style="--portion:${pct}%;--pass-end:${passEnd}%"><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats.students)}</strong><span>متدربًا</span></div><div class="distribution-caption"><strong>توزيع واضح في لمحة</strong><span>تظهر حالة كل متدرب في بطاقة مستقلة</span></div></div>
     <div class="distribution-legend" aria-label="مفتاح ألوان التوزيع"><span class="training">قيد التدريب</span><span class="passed">اجتازوا</span><span class="failed">لم يجتازوا</span></div>
     <div class="distribution-tiles" aria-label="حالات المتدربين">
@@ -157,12 +157,7 @@ export function createPages(d){
    case 'staff':{
     const employees=list(await api('staff'));
     const employeeCard=card('إدارة الموظفين والصلاحيات',toolbar(op('إنشاء حساب',()=>act.staffForm(),'primary'))+table(employees,[['name','الاسم'],['username','اسم المستخدم'],[r=>d.roles[r.role],'الدور'],[r=>r.active?'نشط':'موقوف','الحالة']],r=>r.id===user().id?'حسابك الحالي':op('الصلاحيات',()=>act.staffForm(r))+op(r.active?'إيقاف':'تفعيل',()=>act.change('staff.status',{id:r.id,active:!r.active}))+op('حذف',()=>act.remove('الحساب','staff.delete',{id:r.id}),'danger')));
-    if(hasRole('manager')&&!isLive()){
-     const permissionRows=list(await api('course.registration.permissions'));
-     const permissionControl=(row,key)=>row.always?'<span class="permission-fixed">مفعّلة دائمًا</span>':op(row[key]?'سحب الإذن':'منح الإذن',async()=>{await api('course.registration.permission.save',{role:row.role,permission:key,allowed:!row[key]});await render();},row[key]?'danger':'primary');
-     const permissionBody=`<p class="muted">يُحفظ هذا الإعداد في بيانات العرض التجريبي على هذا الجهاز فقط، ولا يمثل مصادقة أو صلاحيات خادمية.</p><div class="registration-permission-grid"><div class="registration-permission-head"><strong>الدور</strong><strong>فتح التسجيل</strong><strong>إغلاق التسجيل</strong></div>${permissionRows.map(row=>`<div class="registration-permission-row"><strong>${html(row.label)}</strong><div><span class="mobile-label">فتح التسجيل</span>${permissionControl(row,'open')}</div><div><span class="mobile-label">إغلاق التسجيل</span>${permissionControl(row,'close')}</div></div>`).join('')}</div>`;
-     body=card('صلاحيات فتح وإغلاق التسجيل',permissionBody)+employeeCard;
-    }else body=employeeCard;
+    body=employeeCard;
     break;
    }
    case 'claude':body=card('إعداد Claude',`<p>${isLive()?'أضف مفتاح Anthropic إلى متغير ANTHROPIC_API_KEY في استضافة المعهد.':'يمكنك فتح المحادثة التجريبية من المعمل. الردود التجريبية محلية.'}</p>`+toolbar(op('فحص إعداد المحادثة',act.checkClaude),link('فتح المعمل','lab')));break;

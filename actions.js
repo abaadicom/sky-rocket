@@ -159,7 +159,7 @@ export function createActions(d){
   const editing=!!row;
   const c=courses??await getCourses();
   if(!editing&&!c.length)throw Error('أضف دورة قبل تسجيل المتدرب.');
-  let fields=[input('name','الاسم الكامل'),optional('identity','رقم الهوية / الإقامة (اختياري)'),input('phone','الجوال','tel'),optional('email','البريد الإلكتروني','email'),optional('guardian','جوال ولي الأمر','tel'),optional('branch','الفرع')];
+  let fields=[input('name','الاسم الكامل'),optional('identity','رقم الهوية / الإقامة'),input('phone','الجوال','tel'),optional('email','البريد الإلكتروني','email'),optional('guardian','جوال ولي الأمر','tel'),optional('branch','الفرع')];
   const extra=[optional('nationality','الجنسية'),optional('qualification','المؤهل'),optional('address','العنوان'),optional('program_type','نوع البرنامج'),optional('duration','المدة'),optional('venue','المقر'),optional('start','تاريخ البداية','date'),optional('end','تاريخ النهاية','date'),optional('time','الوقت'),optional('heard','كيف سمعت عن الدورة؟'),optional('acknowledged_name','اسم صاحب الإقرار'),optional('reviewer','مدقق البيانات')];
   let origin={...prefill,...(row??{}),course:row?.course??state.course??c[0]?.id,amount:0};
   if(editing){
@@ -169,16 +169,19 @@ export function createActions(d){
   fields.push(...extra);
   if(!editing)fields.push(input('accepted','أقر بصحة البيانات وأوافق على الشروط','check',null,{required:true}));
   if(!editing&&!origin.course)origin.course=c[0]?.id;
-  let account;
-  const form=formDialog(editing?'تعديل استمارة المتدرب':'تسجيل متدرب جديد',fields,origin,async q=>{
+	  let account;
+	  const form=formDialog(editing?'تعديل استمارة المتدرب':'تسجيل متدرب جديد',fields,origin,async q=>{
    q.phone=normalizePhone(q.phone);
    if(!q.phone)throw Error('أدخل رقم جوال صحيحًا.');
    const form=Object.fromEntries(extra.map(({name})=>[name,q[name]||'']));
    for(const {name} of extra)delete q[name];
    if(!editing){form.guardian=q.guardian;form.branch=q.branch;form.accepted=true;form.accepted_at=new Date().toISOString();delete q.accepted;}
    account=await api(editing?'student.update':'register',{...q,form,...(editing?{student:row.id,course:row.course}:{})});
-  },{above:editing?'':'<details class="terms-inline"><summary>انقر هنا للاطلاع على شروط الدورة</summary><div data-terms-inline>جارٍ تحميل الشروط…</div></details>',submit:'حفظ التسجيل',after:async()=>{await saved();if(account?.password)credentials(account);}});
-  if(!editing){
+	  },{above:editing?'':'<details class="terms-inline"><summary>انقر هنا للاطلاع على شروط الدورة</summary><div data-terms-inline>جارٍ تحميل الشروط…</div></details>',submit:'حفظ التسجيل',after:async()=>{await saved();if(account?.password)credentials(account);}});
+	  const formModal=form.closest('dialog');
+	  formModal?.classList.add('registration-form-dialog');
+	  setCleanup(()=>formModal?.classList.remove('registration-form-dialog'));
+	  if(!editing){
    const termsBox=form.closest('#modal-body')?.querySelector('[data-terms-inline]');
    if(termsBox){
     fetch('assets/course-terms-ar.txt?v=37').then(r=>{if(!r.ok)throw Error();return r.text();}).then(text=>{
@@ -188,9 +191,9 @@ export function createActions(d){
    }
    const phone=form.elements.phone;
    const result=document.createElement('p');
-   result.className='muted';
+	   result.className='muted registration-lookup';
    result.setAttribute('role','status');
-   phone.closest('label').insertAdjacentElement('afterend',result);
+   phone.closest('label').append(result);
    let revision=0,timer;
    const lookup=()=>{
     const id=++revision,value=normalizePhone(phone.value);
@@ -214,22 +217,47 @@ export function createActions(d){
  function account(){
   formDialog('اسم المستخدم وكلمة المرور',[input('username','اسم المستخدم'),input('current','كلمة المرور الحالية','password'),optional('new','كلمة مرور جديدة (اختياري)','password')],user(),data=>api('account.update',data),{after:saved});
  }
- function staffForm(row){
-  const permissions=[['registration','التسجيل والمتدربون'],['attendance','الحضور'],['grades','الدرجات'],['curriculum','المناهج والمعمل والاختبارات'],['messages','الإعلانات']];
-  const specs=[input('name','اسم الموظف'),input('username','اسم المستخدم'),select('role','الدور',Object.entries(roles).filter(([k])=>k!=='student'))];
-  const initial={...(row??{}),role:row?.role??'teacher'};
-  if(row){
-   let configured=row.permissions;
-   if(typeof configured==='string'){try{configured=JSON.parse(configured);}catch{configured=null;}}
-   initial.custom=Array.isArray(configured);
-   specs.push(input('custom','تخصيص صلاحيات الدور','check'),...permissions.map(([key,label])=>input(key,label,'check')));
-   for(const [key] of permissions)initial[key]=!configured||configured.includes(key);
-  }
-  let data;
-  formDialog(row?'إدارة حساب الموظف':'إنشاء حساب موظف',specs,initial,async fields=>{
-   data=await api(row?'staff.update':'staff.save',row?{id:row.id,name:fields.name,username:fields.username,role:fields.role,permissions:fields.custom&&fields.role!=='manager'?permissions.filter(([k])=>fields[k]).map(([k])=>k):null}:{name:fields.name,staff:fields.username,role:fields.role});
-  },{after:async()=>{await saved();if(data?.password)credentials(data);}});
- }
+	 function staffForm(row){
+	  const permissions=[['registration','التسجيل والمتدربون'],['attendance','الحضور'],['grades','الدرجات'],['curriculum','المناهج والمعمل والاختبارات'],['messages','الإعلانات']];
+	  const roleDefaults={manager:{open:true,close:true},supervisor:{open:true,close:true},reception:{open:true,close:false},teacher:{open:false,close:false},student:{open:false,close:false}};
+	  const initial={...(row??{}),role:row?.role??'teacher'};
+	  const registration=row?.registrationPermissions??roleDefaults[initial.role]??{open:false,close:false};
+	  initial.registration_open=registration.open===true;
+	  initial.registration_close=registration.close===true;
+	  const specs=[input('name','اسم الموظف'),input('username','اسم المستخدم'),select('role','الدور',Object.entries(roles).filter(([k])=>k!=='student'))];
+	  if(row){
+	   let configured=row.permissions;
+	   if(typeof configured==='string'){try{configured=JSON.parse(configured);}catch{configured=null;}}
+	   initial.custom=Array.isArray(configured);
+	   specs.push(input('custom','تخصيص صلاحيات الدور','check'),...permissions.map(([key,label])=>input(key,label,'check')));
+	   for(const [key] of permissions)initial[key]=!configured||configured.includes(key);
+	  }
+	  specs.push(input('registration_open','فتح التسجيل للدورات','check'),input('registration_close','إغلاق التسجيل للدورات','check'));
+	  let data;
+	  const form=formDialog(row?'إدارة حساب الموظف':'إنشاء حساب موظف',specs,initial,async fields=>{
+	   const registrationPermissions={open:fields.registration_open==='on',close:fields.registration_close==='on'};
+	   data=await api(row?'staff.update':'staff.save',row?{id:row.id,name:fields.name,username:fields.username,role:fields.role,registrationPermissions,permissions:fields.custom&&fields.role!=='manager'?permissions.filter(([k])=>fields[k]==='on').map(([k])=>k):null}:{name:fields.name,staff:fields.username,role:fields.role,registrationPermissions});
+		  },{above:'<p class="muted staff-permission-note">حدّد لكل حساب صلاحية الفتح والإغلاق كلًّا على حدة؛ صلاحيتا المدير مفعّلتان دائمًا. إعدادات العرض التجريبي محفوظة على هذا الجهاز فقط.</p>',after:async()=>{await saved();if(data?.password)credentials(data);}});
+		  let lastSelection={open:initial.registration_open,close:initial.registration_close};
+		  const syncRole=()=>{
+		   const manager=form.elements.role.value==='manager';
+		   for(const [field,key] of [['registration_open','open'],['registration_close','close']]){
+		    const checkbox=form.elements[field];
+		    if(manager&&!checkbox.disabled)lastSelection[key]=checkbox.checked;
+		    if(manager)checkbox.checked=true;
+		    else if(checkbox.disabled)checkbox.checked=lastSelection[key];
+		    checkbox.disabled=manager;
+		   }
+		  };
+		  form.elements.role.addEventListener('change',()=>{
+		   if(!row&&form.elements.role.value!=='manager'){
+		    lastSelection=roleDefaults[form.elements.role.value]??{open:false,close:false};
+		    if(!form.elements.registration_open.disabled){form.elements.registration_open.checked=lastSelection.open;form.elements.registration_close.checked=lastSelection.close;}
+		   }
+		   syncRole();
+		  });
+		  syncRole();
+	 }
  function reset(){formDialog('مسح البيانات',[input('confirm','اكتب مسح البيانات'),...(isLive()?[input('current','كلمة مرور المدير الحالية','password')]:[])],{},v=>api('data.reset',{...v,confirm:document.documentElement.lang==='en'&&v.confirm==='CLEAR'?'مسح البيانات':v.confirm}),{above:`<p>${isLive()?'سيُمسح محتوى قاعدة البيانات المرتبطة.':'سيُعاد ضبط بيانات التجربة في هذا المتصفح.'}</p>`,submit:'مسح البيانات',after:()=>go('home',{tab:'account',course:0})});}
  async function backup(){const r=await api('backup');saveFile(r.name||'Skyrocket-backup.zip',r.json?JSON.stringify(r.json,null,2):decode(r.data),r.json?'application/json':'application/zip');}
  function restore(){formDialog('استعادة نسخة تجريبية',[input('backup','نسخة JSON','file',null,{accept:'.json'})],{},async d=>restoreDemo(JSON.parse(await d.backup.text())),{after:saved});}

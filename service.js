@@ -31,14 +31,14 @@ const demoUsers=[
 ];
 // This is the example date on the built-in certificate, which predates date storage.
 const sampleCertificateDate=Date.UTC(2026,11,11,4)/1000;
+const defaultCourseRegistrationPermissions={manager:{open:true,close:true},supervisor:{open:true,close:true},reception:{open:true,close:false},teacher:{open:false,close:false},student:{open:false,close:false}};
 function seed(){return {
- seq:20,users:structuredClone(demoUsers),
+	seq:20,users:structuredClone(demoUsers).map(account=>({...account,registrationPermissions:structuredClone(defaultCourseRegistrationPermissions[account.role]??{open:false,close:false})})),
  courses:[{id:1,name:'اللغة الإنجليزية · المستوى الأول',branch:'الفرع الرئيسي',teacher:3,lesson_start:'17:00',required_students:2,start_date:today(),end_date:'',fee:480},{id:2,name:'المحادثة باللغة الإنجليزية',branch:'الفرع الرئيسي',teacher:null,lesson_start:'19:00',required_students:1,start_date:today(),end_date:'',fee:350}],
  students:[{id:4,name:'ريم أحمد',identity:'DEMO-1001',phone:'0500000000',guardian:'0500000001',email:'reem@example.test',branch:'الفرع الرئيسي',course:1,status:'current'},{id:6,name:'خالد عبدالله',identity:'DEMO-1002',phone:'0500000002',guardian:'',email:'khalid@example.test',branch:'الفرع الرئيسي',course:1,status:'current'}],
 	 attendance:[{id:10,student:4,course:1,day:today(),state:'حاضر',arrived:'17:00',departed:'18:00',stage:'teacher',note:''},{id:11,student:6,course:1,day:today(),state:'متأخر',arrived:'17:12',departed:'18:00',stage:'teacher',note:''}],
 	 grades:[{student:4,course:1,week1:88,week2:91,week3:null,week4:null},{student:6,course:1,week1:77,week2:82,week3:87,week4:91}],
 	 reviews:{1:'teacher'},
-	 courseRegistrationPermissions:{supervisor:{open:true,close:true},reception:{open:true,close:false},teacher:{open:false,close:false},student:{open:false,close:false}},
 	 lessons:[],homework:[],labs:[],exams:[],curriculumStages:{},curriculumEdition:1,finalGradingVersion:1,
 	 certificates:[{id:'demo-15',public_number:'SR000001',student:6,course:1,score:84.25,created:sampleCertificateDate}],
 	 announcements:[{id:16,ar:'حصّة محادثة مفتوحة هذا الأسبوع',en:'Open conversation session this week',audience:'all'}],
@@ -54,11 +54,25 @@ function replaceLegacyCurriculum(snapshot){
   exams:snapshot.exams.filter(exam=>!exam.sample),files:snapshot.files.filter(file=>file.lesson==null),
   previousCurriculum:{lessons:snapshot.lessons,homework:snapshot.homework,labs:snapshot.labs,exams,files}};
 }
+function upgradeRegistrationPermissions(snapshot){
+ const legacy=snapshot.courseRegistrationPermissions??{};
+ let changed=Object.hasOwn(snapshot,'courseRegistrationPermissions');
+ const users=(snapshot.users??[]).map(account=>{
+  const previous=legacy[account.role]??{},saved=account.registrationPermissions??{},defaults=defaultCourseRegistrationPermissions[account.role]??{open:false,close:false};
+  const permissions={open:typeof saved.open==='boolean'?saved.open:typeof previous.open==='boolean'?previous.open:defaults.open,close:typeof saved.close==='boolean'?saved.close:typeof previous.close==='boolean'?previous.close:defaults.close};
+  if(saved.open!==permissions.open||saved.close!==permissions.close)changed=true;
+  return changed?{...account,registrationPermissions:permissions}:account;
+ });
+ if(!changed)return snapshot;
+ const upgraded={...snapshot,users};
+ delete upgraded.courseRegistrationPermissions;
+ return upgraded;
+}
 function load(){
  try{
   const value=JSON.parse(localStorage.getItem(storage)??'null');
   if(!(value?.seq>=20))return seed();
-  const upgraded=integrateFinalGrades(replaceLegacyCurriculum(value));
+	  const upgraded=integrateFinalGrades(upgradeRegistrationPermissions(replaceLegacyCurriculum(value)));
   if(upgraded!==value)save(upgraded);
   return upgraded;
  }catch{return seed();}
@@ -240,7 +254,7 @@ export function restoreDemo(value){
  if(live)throw Error('استعادة نسخة الاستضافة تُدار من الخادم.');
  const required=['users','courses','students','attendance','grades','lessons','homework','labs','exams','certificates','announcements','payments','expenses','files','notifications'];
  if(value?.type!=='skyrocket-demo'||!Number.isInteger(value.data?.seq)||required.some(k=>!Array.isArray(value.data[k])))throw Error('اختر نسخة تجريبية صدرت من هذه الصفحة.');
- const restored=integrateFinalGrades(replaceLegacyCurriculum(value.data));save(restored);db=restored;
+	 const restored=integrateFinalGrades(upgradeRegistrationPermissions(replaceLegacyCurriculum(value.data)));save(restored);db=restored;
 }
 function save(snapshot=db){try{localStorage.setItem(storage,JSON.stringify(snapshot));}catch{throw Error('مساحة حفظ التجربة ممتلئة. صدّر نسخة ثم أزل بعض المرفقات.');}}
 const rows=value=>({rows:value});
@@ -302,25 +316,18 @@ function certRow(x){
  return {...x,created:x.created??(sample?sampleCertificateDate:null),name:person(x.student)?.name||'—',course_name:cname(x.course)};
 }
 function current(){return Math.floor(Date.now()/1000);}
-const defaultCourseRegistrationPermissions={supervisor:{open:true,close:true},reception:{open:true,close:false},teacher:{open:false,close:false},student:{open:false,close:false}};
-function courseRegistrationPermissionMap(){
- const saved=db.courseRegistrationPermissions??{};
- return Object.fromEntries(Object.keys(roles).filter(key=>key!=='manager').map(key=>{
-  const defaults=defaultCourseRegistrationPermissions[key]??{open:false,close:false},configured=saved[key]??{};
-  return [key,{open:typeof configured.open==='boolean'?configured.open:defaults.open,close:typeof configured.close==='boolean'?configured.close:defaults.close}];
- }));
+function storedRegistrationPermissions(accountRole,requested,fallback){
+	 if(accountRole==='manager')return {open:true,close:true};
+	 const defaults=defaultCourseRegistrationPermissions[accountRole]??{open:false,close:false};
+	 const source=requested??fallback??{};
+	 return {open:typeof source.open==='boolean'?source.open:defaults.open,close:typeof source.close==='boolean'?source.close:defaults.close};
 }
-function registrationAccess(forRole=role){
- if(forRole==='manager')return {canOpen:true,canClose:true};
- const permission=courseRegistrationPermissionMap()[forRole]??{open:false,close:false};
- return {canOpen:permission.open===true,canClose:permission.close===true};
+function registrationAccess(account=user()){
+	 const permissions=storedRegistrationPermissions(account?.role,account?.registrationPermissions);
+	 return {canOpen:permissions.open===true,canClose:permissions.close===true};
 }
 function requireRegistrationAccess(action){
  if(!registrationAccess()[action])throw Error(`لا تملك صلاحية ${action==='canOpen'?'فتح':'إغلاق'} التسجيل.`);
-}
-function registrationPermissionRows(){
- const configured=courseRegistrationPermissionMap();
- return Object.entries(roles).map(([key,label])=>({role:key,label,open:key==='manager'||configured[key]?.open===true,close:key==='manager'||configured[key]?.close===true,always:key==='manager'}));
 }
 function gradeLine(cid,sid){
  let g=db.grades.find(row=>same(row.course,cid)&&same(row.student,sid));
@@ -402,15 +409,6 @@ async function demo(a,q){
 	  case 'dashboard.banner':return db.banner??{};
 	  case 'dashboard.banner.save':db.banner={data:q.data,mime:q.mime};save();return {};
 	  case 'course.registration.access':return registrationAccess();
-	  case 'course.registration.permissions':
-	   if(role!=='manager')throw Error('إدارة صلاحيات فتح وإغلاق التسجيل متاحة للمدير فقط.');
-	   return rows(registrationPermissionRows());
-	  case 'course.registration.permission.save':{
-	   if(role!=='manager')throw Error('إدارة صلاحيات فتح وإغلاق التسجيل متاحة للمدير فقط.');
-	   if(!roles[q.role]||q.role==='manager'||!['open','close'].includes(q.permission)||typeof q.allowed!=='boolean')throw Error('إعداد الصلاحية غير صالح.');
-	   const configured=courseRegistrationPermissionMap();configured[q.role][q.permission]=q.allowed;db.courseRegistrationPermissions=configured;save();
-	   return rows(registrationPermissionRows());
-	  }
 	  case 'courses':return rows(activeCourses);
 	  case 'course.roster':return rows(roster(q.course).map(decorate));
 	  case 'teachers':return rows(db.users.filter(x=>x.role==='teacher'&&x.active));
@@ -420,7 +418,7 @@ async function demo(a,q){
 	   return put('courses',{...q,registrationOpen:true,id:q.course});
 	  case 'course.update':{
 	   const existing=db.courses.find(course=>same(course.id,q.course));
-	   if(!existing)throw Error('الدورة غير موجودة.');
+		   if(!existing||!includes(q.course))throw Error('الدورة غير موجودة أو غير متاحة لهذا الحساب.');
 	   if(Object.hasOwn(q,'registrationOpen')){
 	    if(typeof q.registrationOpen!=='boolean')throw Error('حالة التسجيل غير صالحة.');
 	    requireRegistrationAccess(q.registrationOpen?'canOpen':'canClose');
@@ -715,10 +713,25 @@ async function demo(a,q){
   case 'expense.save':return put('expenses',{...q,created:current()});
   case 'expense.update':return put('expenses',q);
   case 'expense.delete':return drop('expenses',q.id);
-  case 'staff':return rows(db.users.filter(u=>u.role!=='student'));
-  case 'staff.save':{const record=put('users',{name:q.name||q.staff,username:q.staff,role:q.role,active:1});return {...record,password:'DEMO-'+record.id};}
-  case 'staff.update':case 'staff.status':return put('users',q);
-  case 'staff.delete':return drop('users',q.id);
+		  case 'staff':
+		   if(role!=='manager')throw Error('إدارة حسابات الموظفين متاحة للمدير فقط.');
+		   return rows(db.users.filter(u=>u.role!=='student'));
+		  case 'staff.save':{
+		   if(role!=='manager')throw Error('إدارة حسابات الموظفين متاحة للمدير فقط.');
+		   const accountRole=roles[q.role]&&q.role!=='student'?q.role:'teacher';
+		   const record=put('users',{name:q.name||q.staff,username:q.staff,role:accountRole,registrationPermissions:storedRegistrationPermissions(accountRole,q.registrationPermissions),active:1});return {...record,password:'DEMO-'+record.id};
+		  }
+		  case 'staff.update':{
+		   if(role!=='manager')throw Error('إدارة حسابات الموظفين متاحة للمدير فقط.');
+		   const existing=db.users.find(account=>same(account.id,q.id));
+		   if(!existing||existing.role==='student')throw Error('حساب الموظف غير موجود.');
+		   const accountRole=roles[q.role]&&q.role!=='student'?q.role:existing.role;
+		   const registrationPermissions=storedRegistrationPermissions(accountRole,q.registrationPermissions,existing.registrationPermissions);
+		   return put('users',{...q,role:accountRole,registrationPermissions});
+		  }
+		  case 'staff.status':case 'staff.delete':
+		   if(role!=='manager')throw Error('إدارة حسابات الموظفين متاحة للمدير فقط.');
+		   return a==='staff.status'?put('users',{id:q.id,active:q.active}):drop('users',q.id);
   case 'account.update':if(q.username)put('users',{id:me.id,username:q.username});return {};
   case 'password':return {};
   case 'files':
