@@ -92,8 +92,21 @@ export function createPages(d){
   const training=Number(stats.training??0),passed=Number(stats.passed??0),failed=Number(stats.failed??0);
   const count=training+passed+failed;
   const pct=count?100*training/count:0,passEnd=count?100*(training+passed)/count:0;
+  const shareOf=n=>count?Math.round(100*n/count):0;
+  const trainingShare=shareOf(training),passedShare=shareOf(passed),failedShare=shareOf(failed);
+  const distributionCard=hasRole('manager')?`<article class="card distribution-card">
+    <div class="section-head"><h2>توزيع المتدربين</h2><span class="distribution-total"><bdi class="dashboard-number">${dashboardNumber(stats.students)}</bdi> الإجمالي</span></div>
+    <div class="distribution-focus"><div class="donut distribution-donut" style="--portion:${pct}%;--pass-end:${passEnd}%"><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats.students)}</strong><span>متدربًا</span></div><div class="distribution-caption"><strong>توزيع واضح في لمحة</strong><span>تظهر حالة كل متدرب في بطاقة مستقلة</span></div></div>
+    <div class="distribution-tiles" aria-label="حالات المتدربين">
+      <div class="distribution-tile training"><span class="distribution-mark" aria-hidden="true">◷</span><strong class="dashboard-number">${dashboardNumber(training)}</strong><span>قيد التدريب</span><small>${trainingShare}% من الإجمالي</small></div>
+      <div class="distribution-tile passed"><span class="distribution-mark" aria-hidden="true">✓</span><strong class="dashboard-number">${dashboardNumber(passed)}</strong><span>اجتازوا</span><small>${passedShare}% من الإجمالي</small></div>
+      <div class="distribution-tile failed"><span class="distribution-mark" aria-hidden="true">—</span><strong class="dashboard-number">${dashboardNumber(failed)}</strong><span>لم يجتازوا</span><small>${failedShare}% من الإجمالي</small></div>
+    </div>
+    <div class="distribution-meter"><div class="distribution-meter-head"><span>اكتمال توزيع الحالات</span><strong>${dashboardNumber(count)} من ${dashboardNumber(stats.students)}</strong></div><div class="distribution-meter-track" style="--training-share:${trainingShare}%;--passed-share:${passedShare}%;--failed-share:${failedShare}%"><i></i><i></i><i></i></div></div>
+    <div class="distribution-foot"><span>حالة العرض الحالية</span><strong>${dashboardNumber(passed)} اجتازوا · ${dashboardNumber(training)} قيد التدريب</strong></div>
+   </article>`:'';
   return school+announcementStrip(list(announcements))+metrics+overview+
-   (hasRole('manager')?`<section class="lower"><article class="card"><div class="section-head"><h2>نظرة عامة على الأداء</h2></div><div class="legend"><span>المسجلون</span><span class="in">قيد التدريب</span></div><div class="bars">${bars}</div></article><article class="card"><div class="section-head"><h2>توزيع المتدربين</h2></div><div class="distribution-body"><div class="donut" style="--portion:${pct}%;--pass-end:${passEnd}%"><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats.students)}</strong><span>متدربًا</span></div><div class="legend vertical"><span>قيد التدريب · <bdi class="dashboard-number">${dashboardNumber(stats.training)}</bdi></span><span class="pass">اجتازوا · <bdi class="dashboard-number">${dashboardNumber(passed)}</bdi></span><span class="failed">لم يجتازوا · <bdi class="dashboard-number">${dashboardNumber(failed)}</bdi></span></div></div></article></section>`:'')+
+   (hasRole('manager')?`<section class="lower"><article class="card"><div class="section-head"><h2>نظرة عامة على الأداء</h2></div><div class="legend"><span>المسجلون</span><span class="in">قيد التدريب</span></div><div class="bars">${bars}</div></article>${distributionCard}</section>`:'')+
    goalCards()+social+card('الوصول السريع',toolbar(link('لوحة التحكم','control'),link('الدورات','courses'),...(hasRole('reception')?[]:[link('المعمل','lab'),link('الاختبارات','exams')])));
  },
  async about(){

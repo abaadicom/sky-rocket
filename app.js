@@ -9,7 +9,7 @@ import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=p
 import * as service from './service.js?v=dashboard-25';
 import * as ui from './ui.js';
 import * as excel from './excel.js';
-import {createPages} from './pages.js?v=reports-finance-2026-2';
+import {createPages} from './pages.js?v=dashboard-distribution-review-v48';
 import {createActions} from './actions.js?v=polish-19';
 import {bindGoalCards,goalCards,goalLabels,showGoal} from './goals.js?v=bilingual-18';
 import {channelLabel,courseRequest,linkFor,receptionControl,setContactConfig,socialControls} from './contact.js';
