@@ -35,12 +35,13 @@ function seed(){return {
  seq:20,users:structuredClone(demoUsers),
  courses:[{id:1,name:'اللغة الإنجليزية · المستوى الأول',branch:'الفرع الرئيسي',teacher:3,lesson_start:'17:00',required_students:2,start_date:today(),end_date:'',fee:480},{id:2,name:'المحادثة باللغة الإنجليزية',branch:'الفرع الرئيسي',teacher:null,lesson_start:'19:00',required_students:1,start_date:today(),end_date:'',fee:350}],
  students:[{id:4,name:'ريم أحمد',identity:'DEMO-1001',phone:'0500000000',guardian:'0500000001',email:'reem@example.test',branch:'الفرع الرئيسي',course:1,status:'current'},{id:6,name:'خالد عبدالله',identity:'DEMO-1002',phone:'0500000002',guardian:'',email:'khalid@example.test',branch:'الفرع الرئيسي',course:1,status:'current'}],
- attendance:[{id:10,student:4,course:1,day:today(),state:'حاضر',arrived:'17:00',departed:'18:00',stage:'teacher',note:''},{id:11,student:6,course:1,day:today(),state:'متأخر',arrived:'17:12',departed:'18:00',stage:'teacher',note:''}],
- grades:[{student:4,course:1,week1:88,week2:91,week3:null,week4:null},{student:6,course:1,week1:77,week2:82,week3:87,week4:91}],
- reviews:{1:'teacher'},
- lessons:[],homework:[],labs:[],exams:[],curriculumStages:{},curriculumEdition:1,finalGradingVersion:1,
- certificates:[{id:'demo-15',public_number:'SR000001',student:6,course:1,score:84.25,created:sampleCertificateDate}],
- announcements:[{id:16,ar:'حصّة محادثة مفتوحة هذا الأسبوع',en:'Open conversation session this week',audience:'all'}],
+	 attendance:[{id:10,student:4,course:1,day:today(),state:'حاضر',arrived:'17:00',departed:'18:00',stage:'teacher',note:''},{id:11,student:6,course:1,day:today(),state:'متأخر',arrived:'17:12',departed:'18:00',stage:'teacher',note:''}],
+	 grades:[{student:4,course:1,week1:88,week2:91,week3:null,week4:null},{student:6,course:1,week1:77,week2:82,week3:87,week4:91}],
+	 reviews:{1:'teacher'},
+	 courseRegistrationPermissions:{supervisor:{open:true,close:true},reception:{open:true,close:false},teacher:{open:false,close:false},student:{open:false,close:false}},
+	 lessons:[],homework:[],labs:[],exams:[],curriculumStages:{},curriculumEdition:1,finalGradingVersion:1,
+	 certificates:[{id:'demo-15',public_number:'SR000001',student:6,course:1,score:84.25,created:sampleCertificateDate}],
+	 announcements:[{id:16,ar:'حصّة محادثة مفتوحة هذا الأسبوع',en:'Open conversation session this week',audience:'all'}],
  notifications:[{id:17,title:'حصّة محادثة مفتوحة',body:'اطّلع على التفاصيل في المعمل.',seen:0}],
  payments:[{id:18,student:4,course:1,amount:480,method:'شبكة',created:current()},{id:19,student:6,course:1,amount:480,method:'كاش',created:current()}],
  expenses:[{id:20,title:'مواد تدريبية',amount:120,created:current()}],files:[],attempts:{},recovery:{},banner:null,
@@ -301,6 +302,26 @@ function certRow(x){
  return {...x,created:x.created??(sample?sampleCertificateDate:null),name:person(x.student)?.name||'—',course_name:cname(x.course)};
 }
 function current(){return Math.floor(Date.now()/1000);}
+const defaultCourseRegistrationPermissions={supervisor:{open:true,close:true},reception:{open:true,close:false},teacher:{open:false,close:false},student:{open:false,close:false}};
+function courseRegistrationPermissionMap(){
+ const saved=db.courseRegistrationPermissions??{};
+ return Object.fromEntries(Object.keys(roles).filter(key=>key!=='manager').map(key=>{
+  const defaults=defaultCourseRegistrationPermissions[key]??{open:false,close:false},configured=saved[key]??{};
+  return [key,{open:typeof configured.open==='boolean'?configured.open:defaults.open,close:typeof configured.close==='boolean'?configured.close:defaults.close}];
+ }));
+}
+function registrationAccess(forRole=role){
+ if(forRole==='manager')return {canOpen:true,canClose:true};
+ const permission=courseRegistrationPermissionMap()[forRole]??{open:false,close:false};
+ return {canOpen:permission.open===true,canClose:permission.close===true};
+}
+function requireRegistrationAccess(action){
+ if(!registrationAccess()[action])throw Error(`لا تملك صلاحية ${action==='canOpen'?'فتح':'إغلاق'} التسجيل.`);
+}
+function registrationPermissionRows(){
+ const configured=courseRegistrationPermissionMap();
+ return Object.entries(roles).map(([key,label])=>({role:key,label,open:key==='manager'||configured[key]?.open===true,close:key==='manager'||configured[key]?.close===true,always:key==='manager'}));
+}
 function gradeLine(cid,sid){
  let g=db.grades.find(row=>same(row.course,cid)&&same(row.student,sid));
  if(!g){g={student:sid,course:cid};db.grades.push(g);}
@@ -316,13 +337,16 @@ function placementFor(phone){
 }
 function enroll(q){
  const phone=normalizePhone(q.phone);
- if(!phone)throw Error('أدخل رقم جوال صحيحًا.');
- let student=db.students.find(x=>normalizePhone(x.phone)===phone);
- const placement=placementFor(phone);
- const fresh=!student;
- if(!student){student={id:++db.seq};db.users.push({id:student.id,name:q.name,username:'student-'+student.id,role:'student',active:1});}
- const course=Number(q.course);
- const next={...db.students.find(row=>same(row.id,student.id)&&same(row.course,course)),
+	 if(!phone)throw Error('أدخل رقم جوال صحيحًا.');
+	 let student=db.students.find(x=>normalizePhone(x.phone)===phone);
+	 const placement=placementFor(phone);
+	 const fresh=!student;
+	 const course=Number(q.course);
+	 const selectedCourse=db.courses.find(row=>same(row.id,course));
+	 if(!selectedCourse)throw Error('الدورة غير موجودة.');
+	 if(selectedCourse.registrationOpen===false)throw Error('التسجيل مغلق لهذه الدورة.');
+	 if(!student){student={id:++db.seq};db.users.push({id:student.id,name:q.name,username:'student-'+student.id,role:'student',active:1});}
+	 const next={...db.students.find(row=>same(row.id,student.id)&&same(row.course,course)),
   ...q,id:student.id,phone,course,status:'current',placement:placement?{title:placement.title,score:placement.score,level:placement.level}:student.placement??null};
  if(!fresh)person(student.id).name=q.name;
  const previous=db.students.find(s=>same(s.id,next.id)&&same(s.course,next.course));
@@ -361,7 +385,7 @@ async function demo(a,q){
  const me=user();
  const scoped=courseScope();
  const includes=id=>scoped.some(c=>same(c.id,id));
- const activeCourses=scoped.map(c=>({...c,teacher_name:person(c.teacher)?.name,enrolled:roster(c.id).length}));
+	 const activeCourses=scoped.map(c=>{const courseRoster=roster(c.id).map(decorate);return {...c,registrationOpen:c.registrationOpen!==false,teacher_name:person(c.teacher)?.name,enrolled:courseRoster.length,passed:courseRoster.filter(student=>student.average!==null&&student.average>=60).length,certificates:db.certificates.filter(certificate=>same(certificate.course,c.id)).length};});
  const courseRows=collection=>db[collection].filter(r=>includes(r.course)&&(!q.course||same(q.course,r.course)));
  const canReadCurriculum=course=>includes(course)&&curriculumVisible(db,role,course);
  const curriculumLesson=id=>db.lessons.find(l=>same(l.id,id));
@@ -374,13 +398,36 @@ async function demo(a,q){
   if(role!=='manager'||!includes(course))throw Error('تعديل محتوى المنهج متاح للمدير فقط.');
  };
  const hasCurriculum=course=>Number(course)===bookCourse||db.lessons.some(lesson=>same(lesson.course,course));
- switch(a){
-  case 'dashboard.banner':return db.banner??{};
-  case 'dashboard.banner.save':db.banner={data:q.data,mime:q.mime};save();return {};
-  case 'courses':return rows(activeCourses);
-  case 'course.roster':return rows(roster(q.course).map(decorate));
-  case 'teachers':return rows(db.users.filter(x=>x.role==='teacher'&&x.active));
-  case 'course.open':case 'course.update':return put('courses',{...q,id:q.course});
+	 switch(a){
+	  case 'dashboard.banner':return db.banner??{};
+	  case 'dashboard.banner.save':db.banner={data:q.data,mime:q.mime};save();return {};
+	  case 'course.registration.access':return registrationAccess();
+	  case 'course.registration.permissions':
+	   if(role!=='manager')throw Error('إدارة صلاحيات فتح وإغلاق التسجيل متاحة للمدير فقط.');
+	   return rows(registrationPermissionRows());
+	  case 'course.registration.permission.save':{
+	   if(role!=='manager')throw Error('إدارة صلاحيات فتح وإغلاق التسجيل متاحة للمدير فقط.');
+	   if(!roles[q.role]||q.role==='manager'||!['open','close'].includes(q.permission)||typeof q.allowed!=='boolean')throw Error('إعداد الصلاحية غير صالح.');
+	   const configured=courseRegistrationPermissionMap();configured[q.role][q.permission]=q.allowed;db.courseRegistrationPermissions=configured;save();
+	   return rows(registrationPermissionRows());
+	  }
+	  case 'courses':return rows(activeCourses);
+	  case 'course.roster':return rows(roster(q.course).map(decorate));
+	  case 'teachers':return rows(db.users.filter(x=>x.role==='teacher'&&x.active));
+	  case 'course.open':
+	   if(!['manager','supervisor'].includes(role))throw Error('إنشاء الدورات متاح للمدير والمشرف.');
+	   requireRegistrationAccess('canOpen');
+	   return put('courses',{...q,registrationOpen:true,id:q.course});
+	  case 'course.update':{
+	   const existing=db.courses.find(course=>same(course.id,q.course));
+	   if(!existing)throw Error('الدورة غير موجودة.');
+	   if(Object.hasOwn(q,'registrationOpen')){
+	    if(typeof q.registrationOpen!=='boolean')throw Error('حالة التسجيل غير صالحة.');
+	    requireRegistrationAccess(q.registrationOpen?'canOpen':'canClose');
+	    if(!['manager','supervisor'].includes(role)&&Object.keys(q).some(key=>!['course','registrationOpen'].includes(key)))throw Error('يمكنك تغيير حالة التسجيل فقط.');
+	   }else if(!['manager','supervisor'].includes(role))throw Error('تعديل الدورة متاح للمدير والمشرف.');
+	   return put('courses',{...q,id:q.course});
+	  }
   case 'course.assign':{
    const c=db.courses.find(x=>same(x.id,q.course));
    if(roster(c.id).length<Number(c.required_students))throw Error('لم يكتمل العدد المطلوب للدورة بعد.');

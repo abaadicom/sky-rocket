@@ -1128,3 +1128,69 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 .distribution-foot{display:flex;justify-content:space-between;gap:8px;color:#526984;font-size:.67rem}
 .distribution-foot strong{color:#183959;text-align:end}
 @media(max-width:650px){.distribution-donut{width:132px}.distribution-card{gap:9px}.distribution-tiles{gap:6px}.distribution-tile{padding-inline:3px}.distribution-tile small{font-size:.61rem}}
+
+
+/* v49: approved dashboard summary, permission controls, and finance accents. */
+.metric.metric-training,.metric.metric-passed,.metric.metric-certified{position:relative;overflow:hidden}
+.metric.metric-training::before,.metric.metric-passed::before,.metric.metric-certified::before{content:"";position:absolute;inset:0 12px auto;height:4px;border-radius:0 0 6px 6px;pointer-events:none}
+.metric.metric-training::before{background:#1ba4b5}
+.metric.metric-passed::before{background:#0d7657}
+.metric.metric-certified::before{background:#e68739}
+.finance-metrics .finance-metric{position:relative;overflow:hidden;padding-top:12px}
+.finance-metrics .finance-metric::before{content:"";position:absolute;inset:0 0 auto;height:4px;border-radius:0 0 5px 5px}
+.finance-metrics .finance-metric.revenue::before{background:#164db5}
+.finance-metrics .finance-metric.expenses::before{background:#8b1e2d}
+.finance-metrics .finance-metric.net::before{background:#0b6b45}
+.finance-metrics .finance-metric.expenses dt,.finance-metrics .finance-metric.expenses dd,.finance-metrics .finance-metric.expenses .dashboard-number{color:#8b1e2d;font-weight:900}
+.finance-metrics .finance-metric.net dd,.finance-metrics .finance-metric.net .dashboard-number{color:#0b6b45;font-weight:850}
+.lower{align-items:start}
+.monthly-column{display:grid;align-content:start;gap:12px;min-width:0}
+.month-chart-card{min-width:0}
+.chart-preserved-note{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 10px;border-top:1px solid #e6edf5;color:#526984;font-size:.76rem}
+.chart-preserved-note i{flex:none;width:9px;height:9px;border-radius:50%;background:#e68739}
+.chart-preserved-note strong{color:#173b63}
+.peak-month-card{display:grid;gap:11px;min-width:0}
+.peak-month-card .section-head h2{margin:0}
+.demo-caption{color:#71839a;font-size:.74rem;white-space:nowrap}
+.peak-month-highlight{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border:1px solid #eedfc9;border-inline-start:4px solid #e68739;border-radius:12px;background:linear-gradient(120deg,#fff7ec,#fffdf9)}
+.peak-month-highlight>div{display:grid;gap:2px}
+.peak-month-highlight>div>span{color:#846747;font-size:.8rem}
+.peak-month-highlight strong{color:#12395f;font-size:1.45rem;line-height:1.25}
+.peak-month-badge{padding:5px 10px;border:1px solid #edcfab;border-radius:30px;background:#fff1df;color:#8c501d;font-size:.73rem;font-weight:800;white-space:nowrap}
+.peak-month-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.peak-month-stats>div{display:grid;justify-items:center;align-content:center;gap:5px;min-width:0;min-height:78px;padding:8px 5px;border:1px solid #dce5ef;border-radius:11px;background:#f4f8fc;text-align:center}
+.peak-month-stats bdi{color:#153d69;font-size:1.3rem;font-weight:900;line-height:1.1}
+.peak-month-stats span{color:#526984;font-size:.72rem;font-weight:750;line-height:1.3}
+.distribution-legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:7px 6px;border:1px solid #e0e8f1;border-radius:10px;background:#f8fafd}
+.distribution-legend span{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;color:#526984;font-size:.71rem;font-weight:750;white-space:nowrap}
+.distribution-legend span::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#1d5ac3}
+.distribution-legend .passed::before{background:#e68739}
+.distribution-legend .failed::before{background:#8a96a5}
+.dashboard-courses{margin-top:12px}
+.dashboard-courses>.muted{margin:4px 0 10px}
+.dashboard-courses .grid{margin-top:8px}
+.dashboard-courses .record-table{table-layout:fixed}
+.courses-count{padding:4px 10px;border:1px solid #cce7dd;border-radius:30px;background:#effaf6;color:#16835d;font-size:.75rem;font-weight:800;white-space:nowrap}
+.registration-permission-grid{display:grid;gap:7px}
+.registration-permission-head,.registration-permission-row{display:grid;grid-template-columns:minmax(130px,1.2fr) repeat(2,minmax(0,1fr));align-items:center;gap:9px}
+.registration-permission-head{padding:9px 12px;border-radius:10px;background:#edf3fa;color:#254566;font-size:.83rem;text-align:center}
+.registration-permission-row{padding:9px 12px;border:1px solid #e0e8f1;border-radius:10px;background:#fff}
+.registration-permission-row>strong{text-align:start;color:#173b63}
+.registration-permission-row>div{display:flex;align-items:center;justify-content:center;min-width:0}
+.registration-permission-row .action{min-height:36px;padding:5px 10px;font-size:.78rem;white-space:nowrap}
+.permission-fixed{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border:1px solid #cbdcec;border-radius:30px;background:#f4f8fc;color:#315a80;font-size:.75rem;font-weight:750;white-space:nowrap}
+@media(min-width:761px){.dashboard-courses .record-table th:nth-child(1),.dashboard-courses .record-table td:nth-child(1){width:34%}.dashboard-courses .record-table th:nth-child(2),.dashboard-courses .record-table td:nth-child(2){width:20%}.dashboard-courses .record-table th:nth-child(n+3),.dashboard-courses .record-table td:nth-child(n+3){width:15.33%}}
+@media(max-width:650px){
+ .peak-month-card{gap:9px}
+ .peak-month-highlight{padding:9px 10px}
+ .peak-month-stats{gap:5px}
+ .peak-month-stats>div{min-height:70px}
+ .peak-month-stats span{font-size:.65rem}
+ .distribution-legend{gap:3px;padding-inline:3px}
+ .distribution-legend span{gap:3px;font-size:.61rem}
+ .registration-permission-head{display:none}
+ .registration-permission-row{grid-template-columns:minmax(0,1fr);gap:7px;padding:10px}
+ .registration-permission-row>strong{text-align:center}
+ .registration-permission-row>div{justify-content:space-between;gap:8px;padding-top:6px;border-top:1px solid #edf1f6}
+ .registration-permission-row .mobile-label{display:block;color:#526984;font-size:.78rem;font-weight:750}
+}

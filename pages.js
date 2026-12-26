@@ -62,15 +62,16 @@ export function createPages(d){
  const dashboardNumber=value=>dashboardNumbers.format(Number(value??0));
  const money=cents=>dashboardNumber((cents??0)/100);
  const net=row=>(row.income??0)-(row.expenses??0);
- const financeMetrics=totals=>`<dl class="finance-metrics">${[['إجمالي الإيرادات',totals.income],['إجمالي المصاريف',totals.expenses],['صافي الإيرادات',net(totals)]].map(([label,amount])=>`<div><dt>${label}</dt><dd><bdi class="dashboard-number">${money(amount)}</bdi> <small>ر.س</small></dd></div>`).join('')}</dl>`;
+ const financeMetrics=totals=>`<dl class="finance-metrics">${[['إجمالي الإيرادات',totals.income,'revenue'],['إجمالي المصاريف',totals.expenses,'expenses'],['إجمالي صافي الربح',net(totals),'net']].map(([label,amount,kind])=>`<div class="finance-metric ${kind}"><dt>${label}</dt><dd><bdi class="dashboard-number">${money(amount)}</bdi> <small>ر.س</small></dd></div>`).join('')}</dl>`;
  const choice=(name,key)=>op(name,()=>{state.tab=key;return render();},state.tab===key?'current':'');
  return {
  async home(){
   const manager=hasRole('manager');
-  const [stats,banner,announcements,finance]=await Promise.all([
+  const [stats,banner,announcements,finance,courseData]=await Promise.all([
    api(manager?'dashboard.summary':'home',{months:state.months}),
    api('dashboard.banner').catch(()=>({})),api('announcements').catch(()=>({rows:[]})),
-   manager?api('finance.records').catch(()=>null):null
+   manager?api('finance.records').catch(()=>null):null,
+   manager?api('courses').catch(()=>({rows:[]})):Promise.resolve({rows:[]})
   ]);
   const overview=finance?`<section class="card desktop-finance" aria-labelledby="desktop-finance-title">
    <header class="section-head"><h2 id="desktop-finance-title">المالية</h2>${link('عرض المالية','finance')}</header>
@@ -83,12 +84,16 @@ export function createPages(d){
   const metrics=hasRole('manager','supervisor','teacher','reception')?`<section class="metrics">${defs.map(([label,key,icon],i)=>{
    const action=()=>key==='students'&&staff()?go('registered',{course:0}):key==='certified'&&staff()?go('certificates'):act.metric(label,key,stats);
    const token=op(label,action).match(/data-key="([^"]+)"/)[1];
-   return `<button class="metric ${i===0?'total':''}" data-act="op" data-key="${token}"><span class="metric-label">${label}${i===0?'<i class="metric-sweep" aria-hidden="true"></i>':''}</span><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats[key])}</strong><span class="symbol"><img width="19" src="assets/${icon}.png" alt=""></span></button>`;
+   return `<button class="metric metric-${key} ${i===0?'total':''}" data-act="op" data-key="${token}"><span class="metric-label">${label}${i===0?'<i class="metric-sweep" aria-hidden="true"></i>':''}</span><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats[key])}</strong><span class="symbol"><img width="19" src="assets/${icon}.png" alt=""></span></button>`;
   }).join('')}</section>`:'';
   const chart=stats.chart||[];
   const max=Math.max(1,...chart.map(x=>x.registered??x.students??0));
   const dateName=new Intl.DateTimeFormat('ar',{month:'short',timeZone:'UTC'});
   const bars=chart.map(x=>`<div class="month" aria-label="${number(x.registered??x.students)} مسجل"><div class="bar-pair"><i style="height:${(x.registered??x.students??0)*100/max}%"></i><i style="height:${(x.training??0)*100/max}%"></i></div><span>${html(x.label??dateName.format(new Date(Date.UTC(2026,(x.month||1)-1))))}</span></div>`).join('');
+  const peakMonth=chart.reduce((best,item)=>!best||Number(item.registered??item.students??0)>Number(best.registered??best.students??0)?item:best,null);
+  const peakSummary=peakMonth?`<article class="card peak-month-card"><div class="section-head"><h2>ملخص الأشهر المعروضة</h2><span class="demo-caption">بيانات العرض التجريبي</span></div><div class="peak-month-highlight"><div><span>أعلى شهر في التسجيل</span><strong>${html(peakMonth.label??'—')}</strong></div><span class="peak-month-badge">ذروة الفترة</span></div><div class="peak-month-stats"><div><bdi class="dashboard-number">${dashboardNumber(stats.students)}</bdi><span>إجمالي المسجلين</span></div><div><bdi class="dashboard-number">${dashboardNumber(stats.passed)}</bdi><span>اجتازوا</span></div><div><bdi class="dashboard-number">${dashboardNumber(stats.certified)}</bdi><span>الشهادات الصادرة</span></div></div></article>`:'';
+  const openCourses=list(courseData).filter(course=>course.registrationOpen!==false);
+  const coursesSummary=manager?`<section class="card dashboard-courses"><div class="section-head"><h2>الدورات المفتوحة حاليًا</h2><span class="courses-count">${dashboardNumber(openCourses.length)} دورات</span></div><p class="muted">أعداد المسجلين والاجتياز والشهادات لكل دورة</p>${openCourses.length?table(openCourses,[['name','الدورة'],[course=>`${dashboardNumber(course.enrolled)} / ${dashboardNumber(course.required_students)}`,'المسجلون / المطلوب'],[course=>dashboardNumber(course.passed),'اجتازوا'],[course=>dashboardNumber(course.certificates),'الشهادات الصادرة'],[course=>course.registrationOpen?'متاح للتسجيل':'مغلق','حالة التسجيل']]):'<p class="muted">لا توجد دورات مفتوحة حاليًا.</p>'}</section>`:'';
   const training=Number(stats.training??0),passed=Number(stats.passed??0),failed=Number(stats.failed??0);
   const count=training+passed+failed;
   const pct=count?100*training/count:0,passEnd=count?100*(training+passed)/count:0;
@@ -97,6 +102,7 @@ export function createPages(d){
   const distributionCard=hasRole('manager')?`<article class="card distribution-card">
     <div class="section-head"><h2>توزيع المتدربين</h2><span class="distribution-total"><bdi class="dashboard-number">${dashboardNumber(stats.students)}</bdi> الإجمالي</span></div>
     <div class="distribution-focus"><div class="donut distribution-donut" style="--portion:${pct}%;--pass-end:${passEnd}%"><strong class="dashboard-number" dir="ltr">${dashboardNumber(stats.students)}</strong><span>متدربًا</span></div><div class="distribution-caption"><strong>توزيع واضح في لمحة</strong><span>تظهر حالة كل متدرب في بطاقة مستقلة</span></div></div>
+    <div class="distribution-legend" aria-label="مفتاح ألوان التوزيع"><span class="training">قيد التدريب</span><span class="passed">اجتازوا</span><span class="failed">لم يجتازوا</span></div>
     <div class="distribution-tiles" aria-label="حالات المتدربين">
       <div class="distribution-tile training"><span class="distribution-mark" aria-hidden="true">◷</span><strong class="dashboard-number">${dashboardNumber(training)}</strong><span>قيد التدريب</span><small>${trainingShare}% من الإجمالي</small></div>
       <div class="distribution-tile passed"><span class="distribution-mark" aria-hidden="true">✓</span><strong class="dashboard-number">${dashboardNumber(passed)}</strong><span>اجتازوا</span><small>${passedShare}% من الإجمالي</small></div>
@@ -106,7 +112,7 @@ export function createPages(d){
     <div class="distribution-foot"><span>حالة العرض الحالية</span><strong>${dashboardNumber(passed)} اجتازوا · ${dashboardNumber(training)} قيد التدريب</strong></div>
    </article>`:'';
   return school+announcementStrip(list(announcements))+metrics+overview+
-   (hasRole('manager')?`<section class="lower"><article class="card"><div class="section-head"><h2>نظرة عامة على الأداء</h2></div><div class="legend"><span>المسجلون</span><span class="in">قيد التدريب</span></div><div class="bars">${bars}</div></article>${distributionCard}</section>`:'')+
+   (hasRole('manager')?`<section class="lower"><div class="monthly-column"><article class="card month-chart-card"><div class="section-head"><h2>نظرة عامة على الأداء</h2></div><div class="legend"><span>المسجلون</span><span class="in">قيد التدريب</span></div><div class="bars">${bars}</div><div class="chart-preserved-note"><i aria-hidden="true"></i><span><strong>الرسم الأصلي:</strong> الفترة المحددة، والأعمدة والألوان كما هي</span></div></article>${peakSummary}</div>${distributionCard}</section>`:'')+coursesSummary+
    goalCards()+social+card('الوصول السريع',toolbar(link('لوحة التحكم','control'),link('الدورات','courses'),...(hasRole('reception')?[]:[link('المعمل','lab'),link('الاختبارات','exams')])));
  },
  async about(){
@@ -150,7 +156,14 @@ export function createPages(d){
    case 'announcements':body=await this.messages(true);break;
    case 'staff':{
     const employees=list(await api('staff'));
-    body=card('إدارة الموظفين والصلاحيات',toolbar(op('إنشاء حساب',()=>act.staffForm(),'primary'))+table(employees,[['name','الاسم'],['username','اسم المستخدم'],[r=>d.roles[r.role],'الدور'],[r=>r.active?'نشط':'موقوف','الحالة']],r=>r.id===user().id?'حسابك الحالي':op('الصلاحيات',()=>act.staffForm(r))+op(r.active?'إيقاف':'تفعيل',()=>act.change('staff.status',{id:r.id,active:!r.active}))+op('حذف',()=>act.remove('الحساب','staff.delete',{id:r.id}),'danger')));break;
+    const employeeCard=card('إدارة الموظفين والصلاحيات',toolbar(op('إنشاء حساب',()=>act.staffForm(),'primary'))+table(employees,[['name','الاسم'],['username','اسم المستخدم'],[r=>d.roles[r.role],'الدور'],[r=>r.active?'نشط':'موقوف','الحالة']],r=>r.id===user().id?'حسابك الحالي':op('الصلاحيات',()=>act.staffForm(r))+op(r.active?'إيقاف':'تفعيل',()=>act.change('staff.status',{id:r.id,active:!r.active}))+op('حذف',()=>act.remove('الحساب','staff.delete',{id:r.id}),'danger')));
+    if(hasRole('manager')&&!isLive()){
+     const permissionRows=list(await api('course.registration.permissions'));
+     const permissionControl=(row,key)=>row.always?'<span class="permission-fixed">مفعّلة دائمًا</span>':op(row[key]?'سحب الإذن':'منح الإذن',async()=>{await api('course.registration.permission.save',{role:row.role,permission:key,allowed:!row[key]});await render();},row[key]?'danger':'primary');
+     const permissionBody=`<p class="muted">يُحفظ هذا الإعداد في بيانات العرض التجريبي على هذا الجهاز فقط، ولا يمثل مصادقة أو صلاحيات خادمية.</p><div class="registration-permission-grid"><div class="registration-permission-head"><strong>الدور</strong><strong>فتح التسجيل</strong><strong>إغلاق التسجيل</strong></div>${permissionRows.map(row=>`<div class="registration-permission-row"><strong>${html(row.label)}</strong><div><span class="mobile-label">فتح التسجيل</span>${permissionControl(row,'open')}</div><div><span class="mobile-label">إغلاق التسجيل</span>${permissionControl(row,'close')}</div></div>`).join('')}</div>`;
+     body=card('صلاحيات فتح وإغلاق التسجيل',permissionBody)+employeeCard;
+    }else body=employeeCard;
+    break;
    }
    case 'claude':body=card('إعداد Claude',`<p>${isLive()?'أضف مفتاح Anthropic إلى متغير ANTHROPIC_API_KEY في استضافة المعهد.':'يمكنك فتح المحادثة التجريبية من المعمل. الردود التجريبية محلية.'}</p>`+toolbar(op('فحص إعداد المحادثة',act.checkClaude),link('فتح المعمل','lab')));break;
    case 'reset':body=card('مسح البيانات',`<p>${isLive()?'هذا الإجراء يمسح بيانات الاستضافة المرتبطة بالحساب الحالي.':'إعادة بيانات التجربة إلى حالتها الأولى.'}</p>`+toolbar(op('مسح البيانات',act.reset,'danger')));break;
@@ -162,10 +175,11 @@ export function createPages(d){
   return card('القبول والتسجيل',toolbar(op('تسجيل متدرب جديد',()=>act.studentForm(null,courses),'primary'),op('بدء اختبار تحديد المستوى',act.placement),op('سجل تحديد المستوى',act.placementDirectory),op('استيراد Excel',act.importStudents),op('تحميل قالب التسجيل',act.registrationTemplate),op('تسجيل دفعة',act.payment)));
  },
  async courses(){
-  const courses=await getCourses();
-  return card('إدارة الدورات',toolbar(staff()?[op('فتح دورة جديدة',()=>act.courseForm(),'primary'),...(hasRole('manager')?[op('استيراد حزمة المنهج',act.importPack)]:[]),link('المناهج والدروس','lessons')]:[],link('المعمل','lab'),link('الاختبارات','exams'))+table(courses,[['name','الدورة'],['teacher_name','المعلم'],['branch','الفرع'],['start_date','تاريخ البداية'],['lesson_start','وقت الحصة']],c=>
-   op('كشف المتدربين',()=>act.courseRoster(c))+(staff()?op('تعيين المعلم',()=>act.assign(c))+
-    actionGroup(op('تعديل',()=>act.courseForm(c)),hasRole('manager')?op('حذف',()=>act.remove('الدورة','course.delete',{course:c.id}),'danger'):''):'')));
+  const [courses,access]=await Promise.all([getCourses(),isLive()?Promise.resolve({canOpen:false,canClose:false}):api('course.registration.access').catch(()=>({canOpen:false,canClose:false}))]);
+  return card('إدارة الدورات',toolbar(hasRole('manager','supervisor')&&(isLive()||access.canOpen)?[op('فتح دورة جديدة',()=>act.courseForm(),'primary')]:[],hasRole('manager')?[op('استيراد حزمة المنهج',act.importPack)]:[],staff()?[link('المناهج والدروس','lessons')]:[],link('المعمل','lab'),link('الاختبارات','exams'))+table(courses,[['name','الدورة'],['teacher_name','المعلم'],['branch','الفرع'],['start_date','تاريخ البداية'],['lesson_start','وقت الحصة'],[c=>c.registrationOpen===false?'مغلق':'متاح للتسجيل','حالة التسجيل']],c=>{
+   const toggle=c.registrationOpen===false?access.canOpen?op('فتح التسجيل',async()=>{await api('course.update',{course:c.id,registrationOpen:true});await getCourses();await render();},'primary'):'':access.canClose?op('إغلاق التسجيل',async()=>{await api('course.update',{course:c.id,registrationOpen:false});await getCourses();await render();},'danger'):'';
+   return op('كشف المتدربين',()=>act.courseRoster(c))+(staff()?op('تعيين المعلم',()=>act.assign(c))+actionGroup(op('تعديل',()=>act.courseForm(c)),hasRole('manager')?op('حذف',()=>act.remove('الدورة','course.delete',{course:c.id}),'danger'):''):'')+toggle;
+  }));
  },
  async teachers(){
   const [teachers,courses]=await Promise.all([api('teachers'),getCourses()]);
