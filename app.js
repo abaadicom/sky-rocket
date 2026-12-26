@@ -9,7 +9,7 @@ import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=p
 import * as service from './service.js?v=skyrocket-v50-2-review';
 import * as ui from './ui.js';
 import * as excel from './excel.js';
-import {createPages} from './pages.js?v=skyrocket-v50-2-review';
+import {createPages} from './pages.js?v=skyrocket-v50-3-review';
 import {createActions} from './actions.js?v=skyrocket-v50-2-review';
 import {bindGoalCards,goalCards,goalLabels,showGoal} from './goals.js?v=bilingual-18';
 import {channelLabel,courseRequest,linkFor,receptionControl,setContactConfig,socialControls} from './contact.js';

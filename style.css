@@ -954,7 +954,7 @@ aside{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:calc(76px + 
 @media(max-width:650px){
  .top.home-page{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:0;margin-bottom:10px}
  .top.home-page .title{position:relative;left:auto;top:auto;transform:none;width:100%;max-width:none;min-height:43px}
- .top.home-page .title .mobile-menu{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);z-index:2}
+ .top.home-page .title .mobile-menu{position:absolute;right:0;left:auto;inset-inline-end:auto;top:50%;transform:translateY(-50%);z-index:2}
  .top.home-page .top-tools{position:static;width:100%;max-width:none;margin:0;justify-content:space-between}
  .home-period select{width:92px;min-height:32px;padding:2px 6px;font-size:.71rem}
  .home-carousel{min-height:190px}
@@ -1207,4 +1207,57 @@ dialog.registration-form-dialog #modal-body>form.fields>.actionbar .action{min-w
  dialog.registration-form-dialog .dialog-head h2{font-size:1.12rem}
  dialog.registration-form-dialog #modal-body{padding-top:12px}
  dialog.registration-form-dialog #modal-body>form.fields{grid-template-columns:minmax(0,1fr);gap:10px}
+}
+
+
+/* Local review v50.3: premium expandable course cards and right-aligned mobile menu. */
+@media(max-width:650px){
+ .top.page-photo .title,.visitor-identity{direction:rtl}
+}
+.dashboard-courses .section-head{align-items:center;gap:12px}
+.open-courses-subtitle{margin:3px 0 0;color:#6d8098;font-size:.78rem;line-height:1.45}
+.open-course-list{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:10px;margin-top:12px}
+.open-course-item{position:relative;min-width:0;overflow:hidden;border:1px solid #dce6f1;border-radius:17px;background:linear-gradient(145deg,#fff 0%,#f8fbff 100%);box-shadow:0 7px 20px #102d5010;transition:border-color .18s,box-shadow .18s,transform .18s}
+.open-course-item::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#65cde0 0%,#2d6fbe 54%,#e68739 100%);opacity:.82}
+.open-course-item:hover{border-color:#bed1e8;box-shadow:0 11px 26px #102d5018;transform:translateY(-1px)}
+.open-course-item[open]{border-color:#b9cde5;box-shadow:0 12px 30px #12376118}
+.open-course-item summary{display:grid;grid-template-columns:minmax(0,1fr) 36px;grid-template-areas:"name chevron" "hint chevron";align-items:center;gap:2px 12px;min-height:76px;padding:15px 16px;cursor:pointer;list-style:none;background:radial-gradient(ellipse at 8% 0%,#e9f5ff 0,transparent 48%),linear-gradient(120deg,#fff,#f7faff);user-select:none}
+.open-course-item summary::-webkit-details-marker{display:none}
+.open-course-item summary:focus-visible{outline:3px solid #3b83ca;outline-offset:-4px;border-radius:15px}
+.open-course-name{grid-area:name;min-width:0;color:#112e50;font-size:.98rem;font-weight:900;line-height:1.45;overflow-wrap:anywhere}
+.open-course-hint{grid-area:hint;color:#7b8ca1;font-size:.7rem;font-weight:650}
+.open-course-chevron{grid-area:chevron;display:grid;place-items:center;width:34px;height:34px;border:1px solid #c9d9ec;border-radius:11px;background:#fff;color:#1d5ba2;box-shadow:0 3px 8px #1a467018}
+.open-course-chevron svg{width:19px;height:19px;transition:transform .22s ease}
+.open-course-chevron path{stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.open-course-item[open] .open-course-chevron{color:#fff;border-color:#164db5;background:linear-gradient(145deg,#2f70c4,#123a72)}
+.open-course-item[open] .open-course-chevron svg{transform:rotate(180deg)}
+.open-course-item[open] summary{border-bottom:1px solid #e6edf5;background:linear-gradient(115deg,#eef6ff,#fff 65%)}
+.open-course-details{padding:13px 14px 14px;animation:course-detail-in .2s ease-out}
+@keyframes course-detail-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.open-course-facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0}
+.open-course-fact{display:grid;align-content:start;gap:4px;min-width:0;min-height:62px;padding:9px 11px;border:1px solid #e6edf5;border-radius:12px;background:linear-gradient(145deg,#fff,#f9fbfe);box-shadow:inset 0 1px 0 #fff}
+.open-course-fact dt{color:#70839a;font-size:.68rem;font-weight:750;line-height:1.35}
+.open-course-fact dd{margin:0;color:#183858;font-size:.82rem;font-weight:850;line-height:1.45;overflow-wrap:anywhere}
+.open-course-status{display:inline-flex;align-items:center;gap:6px;color:#147858;font-size:.75rem;font-weight:850}
+.open-course-status i{width:8px;height:8px;border-radius:50%;background:#21a77a;box-shadow:0 0 0 3px #21a77a20}
+.open-course-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:11px;border-top:1px solid #e7edf4}
+.open-course-footer>span{color:#6d8098;font-size:.72rem;font-weight:700}
+.open-course-more.action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:96px;min-height:39px;padding:6px 14px;border:1px solid #1e5595;border-radius:11px;background:linear-gradient(135deg,#1b5ba8,#0c2340);color:#fff;font-size:.8rem;font-weight:850;box-shadow:0 5px 12px #0c234029}
+.open-course-more.action::after{content:"←";font-size:1rem;line-height:1;transition:transform .18s}
+.open-course-more.action:hover{background:linear-gradient(135deg,#2874c8,#12325a);box-shadow:0 7px 16px #0c234036}
+.open-course-more.action:hover::after{transform:translateX(-2px)}
+@media(max-width:1050px){.open-course-facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){
+ .open-course-list{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+ .open-course-item summary{min-height:69px;padding:12px 13px}
+ .open-course-details{padding:11px 10px 12px}
+ .open-course-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .open-course-fact{min-height:58px;padding:8px 9px}
+ .open-course-fact dd{font-size:.76rem}
+ .open-course-footer{gap:7px}
+}
+@media(max-width:360px){
+ .open-course-facts{grid-template-columns:minmax(0,1fr)}
+ .open-course-fact{min-height:52px}
+ .open-course-footer>span{font-size:.65rem}
 }

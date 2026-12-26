@@ -58,12 +58,17 @@ export function createPages(d){
   }).join('');
   return `<div id="finance-ledger"><div class="ledger-filters"><label class="filter ledger-search">بحث في السجل<input id="ledger-search" type="search" placeholder="اسم المتدرب أو الدورة أو المبلغ"></label><label class="filter">نوع الحركة<select id="ledger-kind">${options([opt('payment','الدفعات'),opt('expense','المصروفات'),opt('','كل الحركات')])}</select></label><label class="filter">الشهر<select id="ledger-month">${options([opt('','كل الأشهر'),...monthOptions,opt('undated','بلا تاريخ')])}</select></label></div><ul class="ledger-rows">${markup}</ul><p id="ledger-empty" hidden class="muted">لا توجد حركات مطابقة.</p><div class="ledger-pages"><button type="button" class="action" data-ledger-step="-1">السابق</button><span id="ledger-status" role="status"></span><button type="button" class="action" data-ledger-step="1">التالي</button></div></div>`;
  }
- const dashboardNumbers=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
- const dashboardNumber=value=>dashboardNumbers.format(Number(value??0));
- const money=cents=>dashboardNumber((cents??0)/100);
- const net=row=>(row.income??0)-(row.expenses??0);
- const financeMetrics=totals=>`<dl class="finance-metrics">${[['إجمالي الإيرادات',totals.income,'revenue'],['إجمالي المصاريف',totals.expenses,'expenses'],['إجمالي صافي الربح',net(totals),'net']].map(([label,amount,kind])=>`<div class="finance-metric ${kind}"><dt>${label}</dt><dd><bdi class="dashboard-number">${money(amount)}</bdi> <small>ر.س</small></dd></div>`).join('')}</dl>`;
- const choice=(name,key)=>op(name,()=>{state.tab=key;return render();},state.tab===key?'current':'');
+	 const dashboardNumbers=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+	 const dashboardNumber=value=>dashboardNumbers.format(Number(value??0));
+	 const money=cents=>dashboardNumber((cents??0)/100);
+	 const net=row=>(row.income??0)-(row.expenses??0);
+	 const courseDate=date=>{
+	  if(!date)return 'لم يحدد بعد';
+	  const raw=String(date),parsed=new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw)?`${raw}T00:00:00Z`:raw);
+	  return Number.isNaN(parsed.getTime())?raw:new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(parsed);
+	 };
+	 const financeMetrics=totals=>`<dl class="finance-metrics">${[['إجمالي الإيرادات',totals.income,'revenue'],['إجمالي المصاريف',totals.expenses,'expenses'],['إجمالي صافي الربح',net(totals),'net']].map(([label,amount,kind])=>`<div class="finance-metric ${kind}"><dt>${label}</dt><dd><bdi class="dashboard-number">${money(amount)}</bdi> <small>ر.س</small></dd></div>`).join('')}</dl>`;
+	 const choice=(name,key)=>op(name,()=>{state.tab=key;return render();},state.tab===key?'current':'');
  return {
  async home(){
   const manager=hasRole('manager');
@@ -92,8 +97,24 @@ export function createPages(d){
   const bars=chart.map(x=>`<div class="month" aria-label="${number(x.registered??x.students)} مسجل"><div class="bar-pair"><i style="height:${(x.registered??x.students??0)*100/max}%"></i><i style="height:${(x.training??0)*100/max}%"></i></div><span>${html(x.label??dateName.format(new Date(Date.UTC(2026,(x.month||1)-1))))}</span></div>`).join('');
   const peakMonth=chart.reduce((best,item)=>!best||Number(item.registered??item.students??0)>Number(best.registered??best.students??0)?item:best,null);
   const peakSummary=peakMonth?`<article class="card peak-month-card"><div class="section-head"><h2>ملخص الأشهر المعروضة</h2><span class="demo-caption">بيانات العرض التجريبي</span></div><div class="peak-month-highlight"><div><span>أعلى شهر في التسجيل</span><strong>${html(peakMonth.label??'—')}</strong></div><span class="peak-month-badge">ذروة الرسم: ${dashboardNumber(peakMonth.registered??peakMonth.students)}</span></div><p class="peak-totals-note">الأرقام أدناه إجماليات العرض، وليست إحصاءات خاصة بشهر الذروة.</p><div class="peak-month-stats"><div><bdi class="dashboard-number">${dashboardNumber(stats.students)}</bdi><span>إجمالي المسجلين</span></div><div><bdi class="dashboard-number">${dashboardNumber(stats.passed)}</bdi><span>اجتازوا</span></div><div><bdi class="dashboard-number">${dashboardNumber(stats.certified)}</bdi><span>الشهادات الصادرة</span></div></div></article>`:'';
-  const openCourses=list(courseData).filter(course=>course.registrationOpen!==false);
-  const coursesSummary=manager?`<section class="card dashboard-courses"><div class="section-head"><h2>الدورات المفتوحة حاليًا</h2><span class="courses-count">${dashboardNumber(openCourses.length)} دورات</span></div><p class="muted">أعداد المسجلين والاجتياز والشهادات لكل دورة</p>${openCourses.length?table(openCourses,[['name','الدورة'],[course=>`${dashboardNumber(course.enrolled)} / ${dashboardNumber(course.required_students)}`,'المسجلون / المطلوب'],[course=>dashboardNumber(course.passed),'اجتازوا'],[course=>dashboardNumber(course.certificates),'الشهادات الصادرة'],[course=>course.registrationOpen?'متاح للتسجيل':'مغلق','حالة التسجيل']]):'<p class="muted">لا توجد دورات مفتوحة حاليًا.</p>'}</section>`:'';
+	  const openCourses=list(courseData).filter(course=>course.registrationOpen!==false);
+	  const courseFact=(label,content)=>`<div class="open-course-fact"><dt>${html(label)}</dt><dd>${content}</dd></div>`;
+	  const courseAccordions=openCourses.map(course=>`<details class="open-course-item">
+	   <summary><span class="open-course-name">${html(value(course.name))}</span><span class="open-course-hint">اضغط لعرض التفاصيل</span><span class="open-course-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m7 10 5 5 5-5"/></svg></span></summary>
+	   <div class="open-course-details"><dl class="open-course-facts">
+	    ${courseFact('تاريخ البداية',html(courseDate(course.start_date)))}
+	    ${courseFact('تاريخ النهاية',html(courseDate(course.end_date)))}
+	    ${courseFact('عدد الطلاب',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.enrolled)}</bdi> طالب`)}
+	    ${courseFact('المعلم',html(course.teacher_name||'لم يعيّن بعد'))}
+	    ${courseFact('وقت الدورة',`<bdi dir="ltr">${html(value(course.lesson_start))}</bdi>`)}
+	    ${courseFact('الفرع',html(value(course.branch)))}
+	    ${courseFact('المسجلون / العدد المطلوب',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.enrolled)} / ${dashboardNumber(course.required_students)}</bdi>`)}
+	    ${courseFact('اجتازوا',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.passed)}</bdi>`)}
+	    ${courseFact('الشهادات الصادرة',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.certificates)}</bdi>`)}
+	    ${courseFact('حالة التسجيل','<span class="open-course-status"><i aria-hidden="true"></i>متاح للتسجيل</span>')}
+	   </dl><div class="open-course-footer"><span>تفاصيل الدورة الكاملة وإدارتها</span>${button('المزيد',{nav:'courses',cls:'open-course-more'})}</div></div>
+	  </details>`).join('');
+	  const coursesSummary=manager?`<section class="card dashboard-courses"><div class="section-head"><div><h2>الدورات المفتوحة حاليًا</h2><p class="open-courses-subtitle">اختر اسم الدورة لعرض مواعيدها وبياناتها</p></div><span class="courses-count">${dashboardNumber(openCourses.length)} دورات</span></div>${openCourses.length?`<div class="open-course-list">${courseAccordions}</div>`:'<p class="muted">لا توجد دورات مفتوحة حاليًا.</p>'}</section>`:'';
   const training=Number(stats.training??0),passed=Number(stats.passed??0),failed=Number(stats.failed??0);
   const count=training+passed+failed;
   const pct=count?100*training/count:0,passEnd=count?100*(training+passed)/count:0;
@@ -169,9 +190,9 @@ export function createPages(d){
   const courses=await getCourses();
   return card('القبول والتسجيل',toolbar(op('تسجيل متدرب جديد',()=>act.studentForm(null,courses),'primary'),op('بدء اختبار تحديد المستوى',act.placement),op('سجل تحديد المستوى',act.placementDirectory),op('استيراد Excel',act.importStudents),op('تحميل قالب التسجيل',act.registrationTemplate),op('تسجيل دفعة',act.payment)));
  },
- async courses(){
-  const [courses,access]=await Promise.all([getCourses(),isLive()?Promise.resolve({canOpen:false,canClose:false}):api('course.registration.access').catch(()=>({canOpen:false,canClose:false}))]);
-  return card('إدارة الدورات',toolbar(hasRole('manager','supervisor')&&(isLive()||access.canOpen)?[op('فتح دورة جديدة',()=>act.courseForm(),'primary')]:[],hasRole('manager')?[op('استيراد حزمة المنهج',act.importPack)]:[],staff()?[link('المناهج والدروس','lessons')]:[],link('المعمل','lab'),link('الاختبارات','exams'))+table(courses,[['name','الدورة'],['teacher_name','المعلم'],['branch','الفرع'],['start_date','تاريخ البداية'],['lesson_start','وقت الحصة'],[c=>c.registrationOpen===false?'مغلق':'متاح للتسجيل','حالة التسجيل']],c=>{
+	 async courses(){
+	  const [courses,access]=await Promise.all([getCourses(),isLive()?Promise.resolve({canOpen:false,canClose:false}):api('course.registration.access').catch(()=>({canOpen:false,canClose:false}))]);
+	  return card('إدارة الدورات',toolbar(hasRole('manager','supervisor')&&(isLive()||access.canOpen)?[op('فتح دورة جديدة',()=>act.courseForm(),'primary')]:[],hasRole('manager')?[op('استيراد حزمة المنهج',act.importPack)]:[],staff()?[link('المناهج والدروس','lessons')]:[],link('المعمل','lab'),link('الاختبارات','exams'))+table(courses,[['name','الدورة'],['teacher_name','المعلم'],['branch','الفرع'],[c=>courseDate(c.start_date),'تاريخ البداية'],[c=>courseDate(c.end_date),'تاريخ النهاية'],['lesson_start','وقت الحصة'],[c=>`${dashboardNumber(c.enrolled)} / ${dashboardNumber(c.required_students)}`,'المسجلون / المطلوب'],[c=>c.registrationOpen===false?'مغلق':'متاح للتسجيل','حالة التسجيل']],c=>{
    const toggle=c.registrationOpen===false?access.canOpen?op('فتح التسجيل',async()=>{await api('course.update',{course:c.id,registrationOpen:true});await getCourses();await render();},'primary'):'':access.canClose?op('إغلاق التسجيل',async()=>{await api('course.update',{course:c.id,registrationOpen:false});await getCourses();await render();},'danger'):'';
    return op('كشف المتدربين',()=>act.courseRoster(c))+(staff()?op('تعيين المعلم',()=>act.assign(c))+actionGroup(op('تعديل',()=>act.courseForm(c)),hasRole('manager')?op('حذف',()=>act.remove('الدورة','course.delete',{course:c.id}),'danger'):''):'')+toggle;
   }));
