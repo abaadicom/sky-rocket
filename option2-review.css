@@ -1,0 +1,43 @@
+/* Local review v50.4: desktop homepage option 2; metric values centered on phone and desktop. */
+.metrics .metric:not(.total){grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.metrics .metric:not(.total) .metric-label{grid-column:1;grid-row:1}
+.metrics .metric:not(.total) .dashboard-number{grid-column:1/-1;grid-row:2;justify-self:center;align-self:center;width:100%;text-align:center;position:relative;z-index:1}
+.metrics .metric:not(.total) .symbol{grid-column:2;grid-row:1;justify-self:center;align-self:center}
+
+@media(min-width:1000px){
+ :root{--hero-height:270px;--hero-radius:24px;--photo-width:66%;--copy-width:59%;--copy-padding:18px 54px 46px 20px;--title-size:clamp(1.7rem,2.1vw,2.18rem);--label-color:#ffd18f;--hero-bg:radial-gradient(ellipse at 22% 20%,#3a6176 0,transparent 43%),linear-gradient(112deg,#0a1f37,#123557 58%,#0b2340);--hero-shadow:0 13px 34px #09284a2a;--fade:linear-gradient(90deg,transparent 18%,#0c234010 31%,#0c234044 45%,#0c2340a6 59%,#0c2340e8 73%,#0c2340 91%)}
+ .home-carousel{position:relative;height:var(--hero-height);min-height:var(--hero-height)!important;border-radius:var(--hero-radius);overflow:hidden;background:var(--hero-bg);box-shadow:var(--hero-shadow)}
+ .home-slide .home-slide-image{inset:0 auto 0 0;width:auto!important;max-width:var(--photo-width)!important;height:100%;object-fit:contain!important;object-position:left center!important;background:transparent;mask-image:linear-gradient(90deg,#000 0%,#000 64%,#000b 79%,transparent 100%)!important;-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 64%,#000b 79%,transparent 100%)!important}
+ .home-slide::after{background:var(--fade)!important;pointer-events:none}
+ .home-slide-copy{position:relative;z-index:1;justify-self:start;width:var(--copy-width);padding:var(--copy-padding);text-align:right;border:none!important;outline:none!important;border-radius:0!important;background:transparent!important;backdrop-filter:none!important;box-shadow:none!important}
+ .home-slide-copy .home-slide-label{color:var(--label-color);font-size:.84rem;letter-spacing:.04em;margin:0 0 3px}
+ .home-slide-copy :is(h1,h2){font-size:var(--title-size);line-height:1.16;margin:3px 0 6px;text-wrap:balance}
+ .home-slide-copy .home-slide-description{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:.86rem;line-height:1.4;margin:4px 0 10px;max-width:470px;color:#e4efff}
+ .home-slide-copy .home-slide-actions{display:flex;flex-wrap:nowrap;gap:8px;max-inline-size:100%;align-items:center}
+ .home-slide-action,.home-slide-action:first-child{min-height:35px;padding:5px 11px;border-radius:9px;white-space:nowrap;font-size:.77rem;line-height:1.1}
+ .home-slide-action{background:#e9a156;color:#172640;border-color:#ffd09c}
+ .home-slide-trial{background:#ffffff12;color:#fff;border-color:#e4f1ffb0}
+ .home-slide-arrow{z-index:3;width:34px;height:34px}
+ .home-slide-controls{z-index:4;bottom:8px}
+ .notice{min-height:42px;margin:10px 0;padding:7px 12px}
+ .metrics{gap:10px;margin-top:10px}
+ .metric:not(.total){min-height:84px;padding:9px 12px;border-radius:14px;box-shadow:0 5px 16px #102b4a0b;background:linear-gradient(180deg,#fff,#f7fafd)}
+ .lower{margin-top:10px;gap:10px;align-items:stretch;grid-template-columns:minmax(0,1fr) minmax(0,.95fr)}
+ .card{padding:13px 14px}
+ .monthly-column{gap:10px;min-width:0}
+ .bars{height:112px}
+ .chart-preserved-note{display:none!important}
+ .distribution-card{gap:8px}
+ .distribution-scope{font-size:.7rem;line-height:1.32}
+ .distribution-caption span{display:none}
+ .distribution-focus{margin:10px 0}
+ .dashboard-courses{margin-top:10px}
+ .dashboard-courses .open-courses-subtitle{display:none}
+ .dashboard-courses .open-course-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .dashboard-courses .open-course-item{margin:0;border-radius:11px}
+ .dashboard-courses .open-course-item summary{padding:9px 11px}
+ .dashboard-courses .open-course-hint{font-size:.67rem}
+ .bottom-navigation{display:none!important}
+ :root[dir=ltr] .home-slide-copy{justify-self:end;text-align:left;padding:18px 20px 46px 54px}
+ :root[dir=ltr] .home-slide-copy .home-slide-label{text-align:left}
+}

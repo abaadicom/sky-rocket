@@ -1,6 +1,6 @@
 import {glyph} from './account-center.js?v=quickchat-1';
 import {accountCenter} from './account-center.js?v=quickchat-1';
-import {homeCarousel} from './home-carousel.js?v=dashboard-25';
+import {homeCarousel} from './home-carousel.js?v=skyrocket-v50-4-option2-review';
 import {units as a1Units} from './a1-content.js';
 import {bookCourse} from './book-access.js';
 import {announcementStrip} from './announcements.js?v=bilingual-18';

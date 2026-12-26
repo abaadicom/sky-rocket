@@ -8,15 +8,18 @@ const slides=[
 ];
 const slideNumbers=new Intl.NumberFormat('ar-SA');
 const duration=8500;
+const desktopHeroImages={step:'assets/home-desktop-step-v50-4.webp',english:'assets/home-desktop-english-v50-4.webp',ielts:'assets/home-desktop-ielts-v50-4.webp',aptitude:'assets/home-desktop-aptitude-v50-4.webp',career:'assets/home-desktop-career-v50-4.webp'};
 
 export function homeCarousel({visitor=false,customImage=null}={}){
  const Heading=visitor?'h1':'h2';
  const orderedSlides=customImage?[slides[1],step,...slides.slice(2)]:slides;
  return `<skyrocket-carousel class="home-carousel" role="region" aria-label="مسارات سكاي روكيت">
   ${orderedSlides.map(({goal,label,title,description,action},index)=>{
-   const source=index===0&&customImage?customImage:`assets/home-${goal}.webp`;
+   const hasCustomImage=index===0&&Boolean(customImage);
+   const source=hasCustomImage?customImage:`assets/home-${goal}.webp`;
+   const desktopSource=hasCustomImage?null:desktopHeroImages[goal];
    return `<article class="home-slide home-slide-${goal}${index===0&&customImage?' home-slide-custom':''}" data-slide="${index}" aria-label="${slideNumbers.format(index+1)} من ${slideNumbers.format(slides.length)}"${index?' hidden':''}>
-    <img class="home-slide-image" alt="" decoding="async" ${index===0?'fetchpriority="high"':''} src="${source}">
+    <picture class="home-slide-picture">${desktopSource?`<source media="(min-width:1000px)" srcset="${desktopSource}" type="image/webp">`:''}<img class="home-slide-image" alt="" decoding="async" ${index===0?'fetchpriority="high"':''} src="${source}"></picture>
     <div class="home-slide-copy">
      ${label?`<p class="home-slide-label" dir="auto">${label}</p>`:''}
      <${Heading}>${title}</${Heading}>

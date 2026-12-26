@@ -2,7 +2,7 @@ import {openNotificationCenter,showUrgentNotification} from './notification-cent
 import * as center from './account-center.js?v=quickchat-1';
 import {examLocked,releaseExam} from './exam-shell.js';
 import {initializeLanguage,language} from './i18n.js?v=dashboard-25';
-import {homeCarousel} from './home-carousel.js?v=dashboard-25';
+import {homeCarousel} from './home-carousel.js?v=skyrocket-v50-4-option2-review';
 import {demoRoleStorage,workspaceStorage} from './book-access.js';
 import {announcementDetails,announcementStrip} from './announcements.js?v=bilingual-18';
 import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=polish-19';
