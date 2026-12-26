@@ -9,7 +9,7 @@ import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=p
 import * as service from './service.js?v=skyrocket-v50-2-review';
 import * as ui from './ui.js';
 import * as excel from './excel.js';
-import {createPages} from './pages.js?v=skyrocket-v50-3-review';
+import {createPages} from './pages.js?v=skyrocket-v50-5-review-r6';
 import {createActions} from './actions.js?v=skyrocket-v50-2-review';
 import {bindGoalCards,goalCards,goalLabels,showGoal} from './goals.js?v=bilingual-18';
 import {channelLabel,courseRequest,linkFor,receptionControl,setContactConfig,socialControls} from './contact.js';
@@ -48,7 +48,7 @@ function updateReceptionContact(){
 updateReceptionContact();
 const leaders=['manager','supervisor'],writers=['manager','reception'];
 const icons={home:'house',register:'clipboard-check',courses:'book-open',teachers:'users',students:'users',attendance:'clipboard-check',lessons:'book-open',received:'book-open',homework:'clipboard-check',lab:'headphones',exams:'graduation-cap',grades:'clipboard-check',certificates:'graduation-cap',reports:'clipboard-check',finance:'clipboard-check',messages:'bell',control:'house',profile:'users',about:'house'};
-const state={page:'home',course:0,day:today(),months:6,tab:'account',filter:'',serial:0};
+const state={page:'home',course:0,day:today(),months:6,financeMonth:'',tab:'account',filter:'',serial:0};
 let nextOp=0,dynamic=new Map(),courseCache=[];
 const previousPages=[];
 const getCourses=async()=>courseCache=list(await api('courses'));
@@ -277,6 +277,7 @@ document.addEventListener('change',async event=>{
  const control=event.target;
  if(control.id==='course'){state.gradeEditCourse=null;state.course=Number(control.value);await render();}
  if(control.id==='finance-year'){state.financeYear=control.value;await render();}
+ if(control.id==='finance-month'){state.financeMonth=control.value;await render();}
  if(control.id==='months'){state.months=Number(control.value);await render();}
  if(control.id==='day'){state.day=control.value||today();await render();}
  if(control.id==='sheet-filter'){state.filter=control.value;for(const row of view.querySelectorAll('[data-attendance]'))row.hidden=!!state.filter&&($('.attendance-state',row)?.value||row.dataset.attendance)!==state.filter;}

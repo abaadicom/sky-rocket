@@ -108,7 +108,7 @@ export function createPages(d){
 	    ${courseFact('المعلم',html(course.teacher_name||'لم يعيّن بعد'))}
 	    ${courseFact('وقت الدورة',`<bdi dir="ltr">${html(value(course.lesson_start))}</bdi>`)}
 	    ${courseFact('الفرع',html(value(course.branch)))}
-	    ${courseFact('المسجلون / العدد المطلوب',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.enrolled)} / ${dashboardNumber(course.required_students)}</bdi>`)}
+	    ${courseFact('المسجلون / المطلوب',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.enrolled)} / ${dashboardNumber(course.required_students)}</bdi>`)}
 	    ${courseFact('اجتازوا',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.passed)}</bdi>`)}
 	    ${courseFact('الشهادات الصادرة',`<bdi class="dashboard-number" dir="ltr">${dashboardNumber(course.certificates)}</bdi>`)}
 	    ${courseFact('حالة التسجيل','<span class="open-course-status"><i aria-hidden="true"></i>متاح للتسجيل</span>')}
@@ -363,10 +363,17 @@ export function createPages(d){
   const r=await api('finance.records');
   const {totals,undated,year,years,breakdown}=financeSummary(r,state.financeYear);
   const metrics=financeMetrics(totals);
-  const yearPicker=`<label class="filter finance-year">السنة الميلادية<select id="finance-year">${options(years,year)}</select></label>`;
-  const months=`<table class="finance-months"><thead><tr><th>الشهر</th><th>الإيرادات</th><th>المصاريف</th><th>الصافي</th></tr></thead><tbody>${breakdown.map(month=>`<tr><th scope="row">${month.label}</th><td>${money(month.income)}</td><td>${money(month.expenses)}</td><td class="net${net(month)<0?' danger':''}">${money(net(month))}</td></tr>`).join('')}${undated.income||undated.expenses?`<tr><th scope="row">بلا تاريخ</th><td>${money(undated.income)}</td><td>${money(undated.expenses)}</td><td class="net">${money(net(undated))}</td></tr>`:''}</tbody></table>`;
+  const yearSelect=`<label class="filter finance-year">السنة الميلادية<select id="finance-year">${options(years,year)}</select></label>`;
+  const selectedMonth=String(state.financeMonth??'');
+  const monthOptions=[opt('','جميع الأشهر'),...breakdown.map((month,index)=>opt(String(index+1).padStart(2,'0'),month.label))];
+  const monthSelect=`<label class="filter finance-month">الشهر<select id="finance-month">${options(monthOptions,selectedMonth)}</select></label>`;
+  const periodFilters=`<div class="finance-summary-filters">${yearSelect}${monthSelect}</div>`;
+  const visibleBreakdown=selectedMonth?breakdown.filter((_,index)=>String(index+1).padStart(2,'0')===selectedMonth):breakdown;
+  const monthRows=visibleBreakdown.map(month=>`<tr><th scope="row">${month.label}</th><td>${money(month.income)}</td><td>${money(month.expenses)}</td><td class="net${net(month)<0?' danger':''}">${money(net(month))}</td></tr>`).join('');
+  const undatedRow=!selectedMonth&&(undated.income||undated.expenses)?`<tr><th scope="row">بلا تاريخ</th><td>${money(undated.income)}</td><td>${money(undated.expenses)}</td><td class="net">${money(net(undated))}</td></tr>`:'';
+  const months=`<table class="finance-months"><thead><tr><th>الشهر</th><th>الإيرادات</th><th>المصاريف</th><th>الصافي</th></tr></thead><tbody>${monthRows}${undatedRow}</tbody></table>`;
   return card('الملخص المالي',metrics+toolbar(op('تسجيل دفعة',act.payment,'primary'),op('إضافة مصروف',()=>act.expenseForm()),op('طباعة',()=>print())))+
-   card('الملخص حسب الشهر (ر.س)',yearPicker+months)+card('السجل المالي',ledger(r,years,money));
+   card('الملخص حسب الشهر (ر.س)',periodFilters+months)+card('السجل المالي',ledger(r,years,money));
  },
  async messages(inControl=false){
   const rows=list(await api('announcements'));
