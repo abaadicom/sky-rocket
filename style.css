@@ -1261,3 +1261,67 @@ dialog.registration-form-dialog #modal-body>form.fields>.actionbar .action{min-w
  .open-course-fact{min-height:52px}
  .open-course-footer>span{font-size:.65rem}
 }
+
+
+/* Branded launch screen inspired by the Skyrocket identity preview. */
+.startup-splash{
+ position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;
+ padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+ color:#f7fbff;background:radial-gradient(ellipse at 50% 43%,#173d68 0%,#0c284c 38%,#071a34 72%,#030d1c 100%);
+ opacity:1;visibility:visible;transition:opacity .68s ease,visibility .68s ease;
+}
+.startup-splash::before{
+ content:"";position:absolute;inset:0;pointer-events:none;opacity:.82;
+ background-image:
+  radial-gradient(1.5px 1.5px at 8% 14%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 17% 68%,#9ce7ff 98%,transparent),
+  radial-gradient(1.4px 1.4px at 24% 29%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 33% 84%,#fff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 43% 12%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 57% 79%,#a9e6ff 98%,transparent),
+  radial-gradient(1.5px 1.5px at 68% 18%,#fff 98%,transparent),
+  radial-gradient(1px 1px at 77% 61%,#fff 98%,transparent),
+  radial-gradient(1.4px 1.4px at 88% 31%,#b8eaff 98%,transparent),
+  radial-gradient(1px 1px at 94% 84%,#fff 98%,transparent);
+}
+.startup-splash::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(ellipse at center,transparent 30%,#02091572 100%);
+}
+.startup-splash.is-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.startup-splash-skip{
+ position:absolute;z-index:2;top:max(18px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left));
+ min-width:62px;min-height:38px;padding:5px 13px;border:1px solid #a9d9ff70;border-radius:22px;
+ background:#051a32a6;color:#eff8ff;font:inherit;font-size:.88rem;font-weight:750;cursor:pointer;
+}
+.startup-splash-skip:hover{background:#164a76}
+.startup-splash-content{
+ position:relative;z-index:1;display:grid;justify-items:center;gap:0;width:min(100%,560px);text-align:center;
+ animation:startup-splash-arrive .9s cubic-bezier(.2,.7,.2,1) both;
+}
+.startup-splash-orb{
+ position:relative;display:grid;align-content:center;justify-items:center;gap:1px;
+ width:clamp(225px,56vw,326px);aspect-ratio:1;padding:30px;border-radius:50%;
+ border:1px solid #fff9;background:radial-gradient(circle at 36% 28%,#fff 0%,#eff7ff 52%,#b8d6f1 100%);
+ box-shadow:0 0 0 12px #9fceff14,0 0 34px 7px #79c7ff55,0 0 92px #78baff3b,inset -15px -18px 35px #527aa839;
+}
+.startup-splash-orb::before{
+ content:"";position:absolute;inset:-18px;border:1px solid #b9e4ff47;border-radius:50%;
+ box-shadow:0 0 23px #94d8ff24;pointer-events:none;
+}
+.startup-splash-brand{display:block;width:91%;height:auto;max-height:68px;object-fit:contain}
+.startup-splash-brand-en{width:83%;max-height:60px}
+.startup-splash-tagline{margin:29px 0 0;color:#fff;font-size:clamp(1.35rem,4.8vw,2rem);font-weight:900;line-height:1.25;text-shadow:0 2px 18px #001327}
+.startup-splash-tagline-en{margin:6px 0 0;color:#d9ecff;font-size:clamp(.82rem,2.8vw,1.02rem);font-weight:650;letter-spacing:.015em;direction:ltr}
+.startup-splash-subtitle{margin:17px 0 0;color:#e2f2ff;font-size:clamp(.9rem,3.4vw,1.12rem);font-weight:750}
+.startup-splash-subtitle-en{margin:4px 0 0;color:#a8c7e4;font-size:clamp(.75rem,2.7vw,.92rem);direction:ltr}
+@keyframes startup-splash-arrive{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-height:600px){
+ .startup-splash-orb{width:min(39vh,260px);padding:23px}
+ .startup-splash-brand{max-height:54px}
+ .startup-splash-tagline{margin-top:19px}
+ .startup-splash-subtitle{margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ .startup-splash,.startup-splash-content{transition:none;animation:none}
+}

@@ -322,7 +322,29 @@ view.addEventListener('click',event=>{
  if(step)updateLedger(Number(step.dataset.ledgerStep));
 });
 const bottomDialog=$('#modal');
+const EXCLUSIVE_ENTRY_DELAY=3000;
 let noticeGeneration=0,noticeRequest=0,entryNoticeReady=false,pendingUrgent=[],pendingExclusive=null;
+let entryNoticeTimer=null,entryNoticeNotBefore=0,waitingForSplash=false;
+function scheduleEntryNotice(){
+ waitingForSplash=false;
+ if(layout.hidden)return;
+ entryNoticeNotBefore=Date.now()+EXCLUSIVE_ENTRY_DELAY;
+ entryNoticeTimer=setTimeout(()=>{entryNoticeTimer=null;showEntryNotice();},EXCLUSIVE_ENTRY_DELAY);
+}
+function beginEntryNoticeDelay(){
+ clearTimeout(entryNoticeTimer);entryNoticeTimer=null;
+ entryNoticeNotBefore=Number.POSITIVE_INFINITY;
+ if(window.skyrocketStartupFinished){scheduleEntryNotice();return;}
+ if(!waitingForSplash){
+  waitingForSplash=true;
+  window.addEventListener('skyrocket:splash-finished',scheduleEntryNotice,{once:true});
+ }
+}
+function clearEntryNoticeDelay(){
+ clearTimeout(entryNoticeTimer);entryNoticeTimer=null;entryNoticeNotBefore=0;
+ if(waitingForSplash)window.removeEventListener('skyrocket:splash-finished',scheduleEntryNotice);
+ waitingForSplash=false;
+}
 async function syncCenter(guest) {
  const generation=noticeGeneration;
  const request=guest?service.publicCenter:api;
@@ -353,7 +375,15 @@ function showEntryNotice(){
   showUrgentNotification(row,openNotices);
   return;
  }
- if(pendingExclusive){center.exclusiveNotice(pendingExclusive);pendingExclusive=null;}
+ if(pendingExclusive){
+  if(waitingForSplash)return;
+  const remaining=entryNoticeNotBefore-Date.now();
+  if(remaining>0){
+   if(!entryNoticeTimer)entryNoticeTimer=setTimeout(()=>{entryNoticeTimer=null;showEntryNotice();},remaining);
+   return;
+  }
+  center.exclusiveNotice(pendingExclusive);pendingExclusive=null;
+ }
 }
 bottomDialog.addEventListener('skyrocket:dialog-tab',updateBottom);
 bottomDialog.addEventListener('close',()=>{
@@ -410,6 +440,7 @@ document.addEventListener('skyrocket:language',tick);
 const loginButton=$('[type=submit]',loginForm);
 function resetAccountView(){
  ++noticeGeneration;entryNoticeReady=false;pendingUrgent=[];pendingExclusive=null;
+ clearEntryNoticeDelay();
  $('.bell span').hidden=true;
  $('.bell-hint').hidden=true;
  $('[data-unread]',bottom).hidden=true;
@@ -423,6 +454,7 @@ function resetAccountView(){
 }
 function hideOutside(){
  layout.classList.remove('visitor-mode');visitor.hidden=true;visitorContent.replaceChildren();signin.hidden=true;layout.hidden=false;accountView.hidden=false;window.scrollTo(0,0);
+ beginEntryNoticeDelay();
 }
 function openSignIn(expired=false){
  resetAccountView();
@@ -473,7 +505,7 @@ function showVisitor(keepMenu=false){
  publicAnnouncements().then(data=>{if(strip.isConnected)strip.innerHTML=announcementStrip(list(data));})
   .catch(()=>{if(strip.isConnected)strip.innerHTML=announcementStrip([]);});
  window.scrollTo(0,0);
- updateBottom();void syncCenter(true);
+ updateBottom();beginEntryNoticeDelay();void syncCenter(true);
  if(keepMenu){setMenu(true);picker.focus();}
 }
 loginForm.addEventListener('submit',async e=>{

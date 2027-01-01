@@ -17,12 +17,46 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-app-v45-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-app-v45-512.png">
 <link rel="icon" href="assets/skyrocket-app-v45.ico">
-<link rel="stylesheet" href="style.css?v=skyrocket-v50-3-review">
+<link rel="stylesheet" href="style.css?v=skyrocket-v50-6-entry-intro">
 <link rel="stylesheet" href="option2-review.css?v=skyrocket-v50-4-option2-review">
 <link rel="stylesheet" href="v50.5-review.css?v=skyrocket-v50-5-review-r6">
-<script type="module" src="app.js?v=skyrocket-v50-5-review-r6"></script>
+<script type="module" src="app.js?v=skyrocket-v50-6-entry-intro"></script>
 </head>
 <body>
+<section id="startup-splash" class="startup-splash" aria-label="هوية سكاي روكيت" aria-live="polite">
+ <button class="startup-splash-skip" type="button" data-splash-skip>تخطي</button>
+ <div class="startup-splash-content">
+  <div class="startup-splash-orb" aria-label="شعار سكاي روكيت">
+   <img class="startup-splash-brand startup-splash-brand-ar" src="assets/skyrocket-brand.svg" alt="سكاي روكيت" lang="ar" translate="no">
+   <img class="startup-splash-brand startup-splash-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en">
+  </div>
+  <h1 class="startup-splash-tagline">طوّر لغتك، وسّع فرصك</h1>
+  <p class="startup-splash-tagline-en" lang="en">Develop your language, expand your opportunities</p>
+  <p class="startup-splash-subtitle">اللغة الإنجليزية والاستعداد للاختبارات</p>
+  <p class="startup-splash-subtitle-en" lang="en">English language and test preparation</p>
+ </div>
+</section>
+<script>
+(() => {
+ const splash=document.getElementById('startup-splash');
+ let closed=false;
+ const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:700;
+ const finish=()=>{
+  if(closed)return;
+  closed=true;
+  splash.classList.add('is-leaving');
+  splash.setAttribute('aria-hidden','true');
+  splash.inert=true;
+  setTimeout(()=>{
+   splash.remove();
+   window.skyrocketStartupFinished=true;
+   window.dispatchEvent(new Event('skyrocket:splash-finished'));
+  },wait);
+ };
+ splash.querySelector('[data-splash-skip]').addEventListener('click',finish,{once:true});
+ setTimeout(finish,3000-wait);
+})();
+</script>
 <main id="signin" class="signin" hidden>
  <section class="signin-card">
   <img class="sky-brand-ar" src="assets/skyrocket-brand.svg" alt="سكاي روكيت" lang="ar" translate="no"><img class="sky-brand-en" src="assets/skyrocket-brand-en.svg" alt="Skyrocket Training Institute" lang="en">
