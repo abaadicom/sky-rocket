@@ -17,12 +17,24 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-app-v45-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-app-v45-512.png">
 <link rel="icon" href="assets/skyrocket-app-v45.ico">
-<link rel="stylesheet" href="style.css?v=skyrocket-v50-8-mobile">
+<link rel="stylesheet" href="style.css?v=skyrocket-v50-9-mobile">
 <link rel="stylesheet" href="option2-review.css?v=skyrocket-v50-4-option2-review">
 <link rel="stylesheet" href="v50.5-review.css?v=skyrocket-v50-5-review-r6">
-<script type="module" src="app.js?v=skyrocket-v50-8-mobile"></script>
+<script type="module" src="app.js?v=skyrocket-v50-9-mobile"></script>
 <style>
-.startup-splash.has-opening-video { transition-duration: 300ms; }
+@media (max-width: 700px) and (orientation: portrait) {
+ .startup-splash {
+  --opening-top: env(safe-area-inset-top, 0px);
+  --opening-width: min(100vw, calc((100dvh - var(--opening-top)) * 512 / 1050));
+  --opening-left: calc((100% - var(--opening-width)) / 2);
+  top: var(--opening-top);
+  box-shadow: 0 calc(-1 * var(--opening-top)) 0 #eaf1f8;
+ }
+}
+.startup-splash.has-opening-video {
+ background: #0c121e;
+ transition-duration: 300ms;
+}
 .startup-splash:is(.opening-video-pending, .has-opening-video)::before,
 .startup-splash:is(.opening-video-pending, .has-opening-video)::after,
 .startup-splash:is(.opening-video-pending, .has-opening-video) .startup-splash-content {
@@ -31,17 +43,19 @@
 .startup-splash video {
  opacity: 0;
  position: absolute;
- inset: 0;
- width: 100%;
- height: 100%;
- object-fit: fill;
+ top: 0;
+ left: var(--opening-left, 0px);
+ width: var(--opening-width, 100%);
+ height: auto;
+ aspect-ratio: 512 / 1050;
+ object-fit: contain;
  pointer-events: none;
 }
 .startup-splash.has-opening-video video { opacity: 1; }
 .startup-splash.has-opening-video .startup-splash-skip {
- inset: 0 auto auto 0;
- width: 26%;
- height: 8%;
+ inset: 0 auto auto var(--opening-left, 0px);
+ width: calc(var(--opening-width, 100%) * .26);
+ height: calc(var(--opening-width, 100%) * .17);
  min-height: 44px;
  padding: 0;
  border: 0;

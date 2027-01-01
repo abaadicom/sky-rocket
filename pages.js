@@ -6,7 +6,7 @@ import {bookCourse} from './book-access.js';
 import {announcementStrip} from './announcements.js?v=bilingual-18';
 import {socialControls} from './contact.js';
 import {goalCards,goalLabels} from './goals.js?v=bilingual-18';
-import {weeks,gradeRating,gradeAverage,financeSummary,financeDate,financeMonth} from './summary.js?v=finance-years-2026';
+import {weeks,gradeRating,gradeAverage,gradeHeadline,financeSummary,financeDate,financeMonth} from './summary.js?v=skyrocket-v50-9-mobile';
 export function createPages(d){
  const {api,list,state,card,toolbar,button,op,go,render,html,value,table,cell,actionGroup,number,id,opt,options,courseBar,filterBar,getCourses,selected,staff,hasRole,canManageGoalTests,user,isLive}=d;
  const act=d.actions;
@@ -276,21 +276,40 @@ export function createPages(d){
   const administrative=hasRole('manager','supervisor');
   const editing=administrative?state.gradeEditCourse===Number(cid):hasRole('teacher');
   const setEditing=active=>{state.gradeEditCourse=active?Number(cid):null;return render();};
-  const markup=!list(r).length?'<p class="muted">لا يوجد متدربون في هذه الدورة.</p>':`<div class="grid"><table class="record-table grade-table" role="table" data-grade-sheet><thead><tr><th>المتدرب</th>${weeks.map(label=>`<th>${label}</th>`).join('')}<th>النسبة النهائية</th><th>التقدير</th><th class="actions-heading">الإجراءات</th></tr></thead><tbody>${list(r).map(row=>{
-    const sid=row.student??row.id;
-    const field=(key,label,max)=>`<input aria-label="${label}" type="number" name="${key}" min="0" max="${max}" step="0.01" data-original="${html(row[key]??'')}" value="${html(row[key]??'')}">`;
-    const cells=weeks.map((label,i)=>{
-     const week=i+1,key='week'+week;
-     const canEdit=editing&&(administrative||!split.includes(week));
-     const display=canEdit?field(key,label,100):
-      `<output class="weekly-total" data-total="${week}" data-original="${html(row[key]??'')}" aria-label="مجموع ${label}">${html(value(row[key]))}</output>`;
-     const contents=display+partScores(row['mc'+week],row['listening'+week])+
-      (row['manualWeek'+week]?'<small class="grade-parts">درجة معدّلة</small>':'');
-     return cell(label,contents,'grade-week');
-    }).join('');
-    const percent=row.average==null?'—':number(row.average)+'٪';
-    return `<tr role="row" data-student="${Number(sid)}">${cell('المتدرب',html(row.name),'record-title')}${cells}${cell('النسبة النهائية',`<output data-average>${percent}</output>`,'grade-result')}${cell('التقدير',`<output data-rating>${gradeRating(row.average)}</output>`,'grade-result')}${cell('الإجراءات',`<div class="sheet-action">${op('ملف الطالب',()=>act.profile({id:sid,course:cid}))}${op('مراسلة',()=>act.contact(cid,sid,'grades'))}</div>`,'record-actions')}</tr>`;
-  }).join('')}</tbody></table></div>`;
+  const markup=!list(r).length?'<p class="muted">لا يوجد متدربون في هذه الدورة.</p>':`<div class="grade-accordion" data-grade-sheet>${list(r).map(row=>{
+   const sid=row.student??row.id;
+   const scores=weeks.map((_,i)=>row['week'+(i+1)]);
+   const latest=gradeHeadline(scores,row.average);
+   const percent=score=>score==null?'—':number(score)+'٪';
+   const weekly=weeks.map((label,i)=>{
+    const week=i+1,key='week'+week,stored=html(row[key]??'');
+    const canEdit=editing&&(administrative||!split.includes(week));
+    const display=canEdit?
+     `<input aria-label="${label}" type="number" name="${key}" min="0" max="100" step="0.01" data-original="${stored}" value="${stored}">`:
+     `<output class="weekly-total" data-total="${week}" data-original="${stored}" aria-label="مجموع ${label}">${html(value(row[key]))}</output>`;
+    return `<div class="grade-slot"><span>${label}</span>${display}${partScores(row['mc'+week],row['listening'+week])}
+     ${row['manualWeek'+week]?'<small class="grade-parts">درجة معدّلة</small>':''}</div>`;
+   }).join('');
+   return `<details class="admin-group grade-record" data-grade-row data-student="${Number(sid)}">
+    <summary><span class="grade-name">${html(row.name)}</span>
+     <span class="grade-latest" data-latest data-tone="${latest.tone}">
+      <span data-latest-period>${latest.period}</span><bdi data-latest-score>${percent(latest.score)}</bdi><span data-latest-rating ${latest.score==null?'hidden':''}>${latest.rating}</span>
+     </span>
+     <svg class="admin-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="admin-group-content"><div class="grade-week-list">${weekly}</div>
+     <div class="grade-final"><span>النسبة النهائية <output data-average>${percent(row.average)}</output></span>
+      <span>التقدير <output data-rating>${gradeRating(row.average)}</output></span></div>
+     ${toolbar(op('ملف الطالب',()=>act.profile({id:sid,course:cid})),op('مراسلة',()=>act.contact(cid,sid,'grades')))}
+    </div>
+   </details>`;
+  }).join('')}</div>`;
+  const printGrades=()=>{
+   const closed=[...document.querySelectorAll('[data-grade-row]:not([open])')];
+   closed.forEach(row=>{row.open=true;});
+   window.addEventListener('afterprint',()=>closed.forEach(row=>{row.open=false;}),{once:true});
+   window.print();
+  };
   const label={teacher:'إرسال للمشرف',supervisor:'رفع للمدير',manager:'اعتماد الدرجات'}[user().role];
   const editControls=editing?[op('حفظ الدرجات',()=>act.gradeSave(cid),'primary'),
    administrative?op('إلغاء التعديل',()=>setEditing(false)):null].filter(Boolean):
@@ -299,7 +318,7 @@ export function createPages(d){
    ['average','النسبة النهائية'],[row=>gradeRating(row.average),'التقدير']];
   return card('كشف الدرجات',courseBar(courses)+`<p class="muted">حالة الكشف · ${html(status(r.stage))}</p>`+
    toolbar(editControls,...(!editing||!administrative?[op(label,()=>act.change('grade.forward',{course:cid})),
-    op('طباعة أو حفظ PDF',()=>print()),op('تصدير كشف الدرجات',()=>act.exportTable('كشف الدرجات.xlsx',list(r),exports))]:[]))+markup);
+    op('طباعة أو حفظ PDF',printGrades),op('تصدير كشف الدرجات',()=>act.exportTable('كشف الدرجات.xlsx',list(r),exports))]:[]))+markup);
 
  },
  async lessons(){const courses=await representative(),cid=state.course;

@@ -1,6 +1,6 @@
 import {normalizePhone} from './placement-contact.js';
 import {takeGoalExam} from './placement-goals.js?v=polish-19';
-import {gradeAverage,gradeRating,financeDate} from './summary.js';
+import {gradeAverage,gradeRating,gradeHeadline,financeDate} from './summary.js?v=skyrocket-v50-9-mobile';
 import {certificateMarkup,fitCertificateName,certificatePdf} from './certificate.js';
 import {createTrainingActions} from './training.js?v=polish-19';
 const studentHeads=['name','phone','email','guardian','branch','course','amount','method'];
@@ -347,8 +347,13 @@ export function createActions(d){
   show(period==='week'?'كشف الحضور الأسبوعي':'كشف حضور نهاية الدورة',table(list(r),headers,row=>op('مراسلة',()=>contact(payload.course,row.student??row.id,'attendance')))+toolbar(op('تصدير كشف الحضور',()=>exportTable('كشف الحضور.xlsx',list(r),headers)),op('طباعة أو حفظ PDF',()=>print())));
  }
  async function gradeSave(course){
-  const lines=[...document.querySelectorAll('[data-grade-sheet] tbody tr')];
-  if(lines.some(row=>[...row.querySelectorAll('input')].some(input=>!input.checkValidity())))throw Error('راجع حدود الدرجات في الكشف.');
+  const lines=[...document.querySelectorAll('[data-grade-sheet] [data-grade-row]')];
+  const invalid=lines.flatMap(row=>[...row.querySelectorAll('input')]).find(input=>!input.checkValidity());
+  if(invalid){
+   invalid.closest('[data-grade-row]').open=true;
+   invalid.reportValidity();
+   throw Error('راجع حدود الدرجات في الكشف.');
+  }
   const rows=lines.flatMap(row=>{
    const changes=[...row.querySelectorAll('input')].filter(i=>i.value!==i.dataset.original);
    return changes.length?[{student:Number(row.dataset.student),...Object.fromEntries(changes.map(i=>[i.name,i.value]))}]:[];
@@ -360,7 +365,7 @@ export function createActions(d){
  function updateGradeTotals(){
   const sheet=document.querySelector('[data-grade-sheet]');
   if(!sheet)return;
-  for(const row of sheet.querySelectorAll('tbody tr')){
+  for(const row of sheet.querySelectorAll('[data-grade-row]')){
    const values=Object.fromEntries([...row.querySelectorAll('input')].map(i=>[i.name,i.value!==''&&i.checkValidity()?Number(i.value):null]));
    const weeks=[];
    for(let j=1;j<=4;j++){
@@ -372,6 +377,13 @@ export function createActions(d){
    const average=gradeAverage(weeks);
    row.querySelector('[data-average]').textContent=average==null?'—':d.number(average)+'٪';
    row.querySelector('[data-rating]').textContent=gradeRating(average);
+   const latest=gradeHeadline(weeks,average);
+   row.querySelector('[data-latest]').dataset.tone=latest.tone;
+   row.querySelector('[data-latest-period]').textContent=latest.period;
+   row.querySelector('[data-latest-score]').textContent=latest.score==null?'—':d.number(latest.score)+'٪';
+   const rating=row.querySelector('[data-latest-rating]');
+   rating.textContent=latest.rating;
+   rating.hidden=latest.score==null;
   }
  }
  async function certIssue(){

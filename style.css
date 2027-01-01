@@ -1341,3 +1341,23 @@ dialog.registration-form-dialog #modal-body>form.fields>.actionbar .action{min-w
 @media(prefers-reduced-motion:reduce){
  .startup-splash,.startup-splash-content{transition:none;animation:none}
 }
+
+
+.grade-record>summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:9px;padding:9px 12px}
+.grade-name{overflow-wrap:anywhere}
+.grade-latest{display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 6px;min-width:116px;padding:4px 10px;border-radius:10px;background:#eef2f7;color:#455571;text-align:center;font-size:.72rem}
+.grade-latest [data-latest-period]{grid-column:1/-1;font-size:.68rem}
+.grade-latest [data-latest-score]{font-size:1.02rem;font-weight:850;font-variant-numeric:tabular-nums}
+.grade-latest [data-latest-rating][hidden]{display:none}
+.grade-latest[data-tone="excellent"]{background:#e3f5ea;color:#126037}
+.grade-latest[data-tone="very-good"]{background:#e5efff;color:#204f91}
+.grade-latest[data-tone="good"]{background:#f1e9fb;color:#663d8c}
+.grade-latest[data-tone="pass"]{background:#fff1d4;color:#805518}
+.grade-latest[data-tone="fail"]{background:#fae6e9;color:#9a2635}
+.grade-week-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:7px}
+.grade-slot{min-width:0;display:grid;align-content:start;gap:5px;border:1px solid #d8e5f4;border-radius:10px;background:#f7fafe;padding:8px;text-align:center}
+.grade-slot input,.grade-slot output{width:100%;min-width:0;text-align:center}
+.grade-slot .grade-parts{white-space:normal}
+.grade-final{display:flex;flex-wrap:wrap;gap:10px 18px;margin-block:10px;color:#455571}
+.grade-final output{font-weight:800;color:#15365d}
+@media print{.grade-record{break-inside:avoid}.grade-record .admin-chevron{display:none}}

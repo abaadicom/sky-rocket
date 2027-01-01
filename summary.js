@@ -14,6 +14,16 @@ export function gradeAverage(scores){
  const total=gradeTotal(scores);
  return total==null?null:Math.round(total*25)/100;
 }
+const gradeTones={'ممتاز':'excellent','جيد جدًا':'very-good','جيد':'good','مقبول':'pass','لم يجتز':'fail'};
+export function gradeHeadline(scores,average){
+ const labels=['الأسبوع الأول','الأسبوع الثاني','الأسبوع الثالث','الفاينل'];
+ const latest=scores.findLastIndex(score=>score!=null&&score!==''&&Number.isFinite(Number(score)));
+ const final=average!=null&&average!==''&&Number.isFinite(Number(average));
+ const score=final?Number(average):latest<0?null:Number(scores[latest]);
+ const period=final?'النسبة النهائية':labels[latest]??'لا توجد درجة';
+ const rating=gradeRating(score);
+ return {score,period,rating,tone:gradeTones[rating]??'pending'};
+}
 const dateFormat=new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{timeZone:'Asia/Riyadh',year:'numeric',month:'numeric',day:'numeric'});
 const bucketFormat=new Intl.DateTimeFormat('en-CA-u-ca-gregory',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit'});
 const monthFormat=new Intl.DateTimeFormat('ar-SA-u-ca-gregory',{timeZone:'UTC',month:'long'});
