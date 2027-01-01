@@ -168,8 +168,23 @@ export function createPages(d){
    case 'announcements':body=await this.messages(true);break;
    case 'staff':{
     const employees=list(await api('staff'));
-    const employeeCard=card('إدارة الموظفين والصلاحيات',toolbar(op('إنشاء حساب',()=>act.staffForm(),'primary'))+table(employees,[['name','الاسم'],['username','اسم المستخدم'],[r=>d.roles[r.role],'الدور'],[r=>r.active?'نشط':'موقوف','الحالة']],r=>r.id===user().id?'حسابك الحالي':op('الصلاحيات',()=>act.staffForm(r))+op(r.active?'إيقاف':'تفعيل',()=>act.change('staff.status',{id:r.id,active:!r.active}))+op('حذف',()=>act.remove('الحساب','staff.delete',{id:r.id}),'danger')));
-    body=employeeCard;
+    const employeeList=employees.map(employee=>{
+     const current=employee.id===user().id;
+     const status=employee.active?'نشط':'موقوف';
+     const controls=current?'<p class="muted">حسابك الحالي</p>':toolbar(
+      op('الصلاحيات',()=>act.staffForm(employee)),
+      op(employee.active?'إيقاف':'تفعيل',()=>act.change('staff.status',{id:employee.id,active:!employee.active})),
+      op('حذف',()=>act.remove('الحساب','staff.delete',{id:employee.id}),'danger')
+     );
+     return `<details class="admin-group staff-record">
+      <summary>${glyph('profile')}<span class="staff-record-name"><strong>${html(employee.name||employee.username)}</strong><small>${html(d.roles[employee.role]||employee.role)}</small></span>
+       <span class="staff-status ${employee.active?'is-active':'is-inactive'}">${status}</span>
+       <svg class="admin-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="admin-group-content"><dl class="staff-record-details"><dt>اسم المستخدم</dt><dd><bdi>${html(employee.username)}</bdi></dd></dl>${controls}</div>
+     </details>`;
+    }).join('');
+    body=card('إدارة الموظفين والصلاحيات',toolbar(op('إنشاء حساب',()=>act.staffForm(),'primary'))+
+     (employeeList||'<p class="muted">لا توجد حسابات موظفين.</p>'));
     break;
    }
    case 'claude':body=card('إعداد Claude',`<p>${isLive()?'أضف مفتاح Anthropic إلى متغير ANTHROPIC_API_KEY في استضافة المعهد.':'يمكنك فتح المحادثة التجريبية من المعمل. الردود التجريبية محلية.'}</p>`+toolbar(op('فحص إعداد المحادثة',act.checkClaude),link('فتح المعمل','lab')));break;

@@ -801,6 +801,15 @@ body:has(.layout:not([hidden])){padding-bottom:calc(65px + env(safe-area-inset-b
 .admin-chevron{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .admin-group[open] .admin-chevron{transform:rotate(180deg)}
 .admin-group-content{padding:10px}
+.staff-record>summary{grid-template-columns:20px minmax(0,1fr) auto 18px;gap:8px}
+.staff-record-name{display:grid;gap:2px;overflow-wrap:anywhere}
+.staff-record-name small{color:#526b89;font-size:.8rem;font-weight:600}
+.staff-status{border-radius:999px;padding:2px 8px;font-size:.75rem;white-space:nowrap}
+.staff-status.is-active{background:#e8f5ef;color:#1b6046}
+.staff-status.is-inactive{background:#f8ebee;color:#893344}
+.staff-record-details{display:grid;gap:3px;margin:0 0 10px}
+.staff-record-details dt{color:#526b89;font-size:.85rem}
+.staff-record-details dd{margin:0;overflow-wrap:anywhere}
 .admin-grid,#view .goal-admin-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #view .admin-tile{display:grid;grid-template-columns:18px minmax(0,1fr);align-items:center;gap:8px;padding:8px 10px;min-height:48px;text-align:start;font-size:.89rem;font-weight:750;line-height:1.4;border-radius:10px;background:#f2f6fc;color:#15365d;border:1px solid #d8e5f4;white-space:normal;overflow-wrap:anywhere}
 #view .admin-tile svg{width:17px;height:17px;color:#47749d}

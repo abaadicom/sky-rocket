@@ -17,16 +17,19 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-app-v45-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-app-v45-512.png">
 <link rel="icon" href="assets/skyrocket-app-v45.ico">
-<link rel="stylesheet" href="style.css?v=skyrocket-v50-7-mobile">
+<link rel="stylesheet" href="style.css?v=skyrocket-v50-8-mobile">
 <link rel="stylesheet" href="option2-review.css?v=skyrocket-v50-4-option2-review">
 <link rel="stylesheet" href="v50.5-review.css?v=skyrocket-v50-5-review-r6">
-<script type="module" src="app.js?v=skyrocket-v50-7-mobile"></script>
+<script type="module" src="app.js?v=skyrocket-v50-8-mobile"></script>
 <style>
-.startup-splash video { display: none; }
 .startup-splash.has-opening-video { transition-duration: 300ms; }
-.startup-splash.has-opening-video::after { display: none; }
-.startup-splash.has-opening-video video {
- display: block;
+.startup-splash:is(.opening-video-pending, .has-opening-video)::before,
+.startup-splash:is(.opening-video-pending, .has-opening-video)::after,
+.startup-splash:is(.opening-video-pending, .has-opening-video) .startup-splash-content {
+ display: none;
+}
+.startup-splash video {
+ opacity: 0;
  position: absolute;
  inset: 0;
  width: 100%;
@@ -34,7 +37,7 @@
  object-fit: fill;
  pointer-events: none;
 }
-.startup-splash.has-opening-video .startup-splash-content { opacity: 0; }
+.startup-splash.has-opening-video video { opacity: 1; }
 .startup-splash.has-opening-video .startup-splash-skip {
  inset: 0 auto auto 0;
  width: 26%;
@@ -90,6 +93,7 @@
   openingTimer=setTimeout(finish,3000-wait);
   return;
  }
+ splash.classList.add('opening-video-pending');
  const video=document.createElement('video');
  video.muted=true;
  video.playsInline=true;
@@ -99,13 +103,14 @@
   if(closed||openingTimer!==undefined)return;
   clearTimeout(loadTimer);
   video.remove();
+  splash.classList.remove('opening-video-pending');
   openingTimer=setTimeout(finish,3000-wait);
  };
  video.addEventListener('playing',()=>{
   if(closed||openingTimer!==undefined)return;
   clearTimeout(loadTimer);
   wait=300;
-  splash.classList.add('has-opening-video');
+  splash.classList.replace('opening-video-pending','has-opening-video');
   openingTimer=setTimeout(finish,3000-wait);
  },{once:true});
  video.src='./skyrocket-opening.mp4';
