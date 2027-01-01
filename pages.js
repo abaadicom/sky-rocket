@@ -1,4 +1,4 @@
-import {openReport} from './report-print.js';
+import {openReport} from './report-print.js?v=skyrocket-v50-13-mobile';
 import {glyph} from './account-center.js?v=quickchat-1';
 import {accountCenter} from './account-center.js?v=quickchat-1';
 import {homeCarousel} from './home-carousel.js?v=skyrocket-v50-4-option2-review';
@@ -17,9 +17,9 @@ export function createPages(d){
  const link=(name,page)=>button(name,{nav:page});
  const bookLink=(label,query='')=>`<a class="action primary sample-course-link" href="./english-a1.html${query}">${html(label)}</a>`;
  const bookStatus=cid=>!isLive()&&Number(cid)===bookCourse?api('book.status',{course:cid}):Promise.resolve({visible:false});
- const unitCards=(view='unit',label='فتح',collapsible=false)=>`<ul class="curriculum-units" aria-label="وحدات المنهج">${a1Units.map((unit,index)=>{
+ const unitCards=(view='unit',label='فتح',collapsible=false)=>`<ul class="curriculum-units${collapsible?' curriculum-unit-list':''}" aria-label="وحدات المنهج">${a1Units.map((unit,index)=>{
   const week=index+1;
-  if(collapsible)return `<li>${disclosure('الوحدة '+number(week),`<p class="unit-subtitle" lang="en" dir="ltr">${html(unit.title)}</p>`+toolbar(bookLink(label,`?view=${view}&week=${week}`)))}</li>`;
+  if(collapsible)return `<li>${disclosure('الوحدة '+number(week),toolbar(bookLink(label,`?view=${view}&week=${week}`)),{subtitle:unit.title})}</li>`;
   return `<li class="curriculum-unit">
    <div class="curriculum-unit-copy"><strong>الوحدة ${number(week)}</strong>
    <span lang="en" dir="ltr">${html(unit.title)}</span></div>
@@ -37,9 +37,10 @@ export function createPages(d){
   const courses=await getCourses();if(choose)selected(courses);return courses;
  };
  const simple=(name,collection,columns,ops)=>card(name,table(collection,columns,ops));
- const disclosure=(title,body,{attributes='',hint=''}={})=>`<details class="admin-group list-disclosure" ${attributes}>
-  <summary><span class="list-disclosure-title" dir="auto">${html(value(title))}</span>${hint?`<small>${html(hint)}</small>`:''}
-   <svg class="admin-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+ const disclosure=(title,body,{attributes='',hint='',subtitle=''}={})=>`<details class="admin-group list-disclosure" ${attributes}>
+  <summary><span class="list-disclosure-copy"><strong dir="auto">${html(value(title))}</strong>${subtitle?`<span dir="auto">${html(subtitle)}</span>`:''}</span>
+   ${hint?`<small class="record-state">${html(hint)}</small>`:''}
+   <span class="list-chevron" aria-hidden="true"><svg class="admin-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></summary>
   <div class="admin-group-content">${body}</div>
  </details>`;
  const recordFields=fields=>fields.length?`<dl class="record-fields">${fields.map(([label,content])=>`<div><dt>${html(label)}</dt><dd>${content}</dd></div>`).join('')}</dl>`:'';
@@ -52,6 +53,13 @@ export function createPages(d){
     toolbar(actions?.(row)??''),{attributes:`data-search="${html(search)}"`});
   }).join('');
  }
+ const curriculumTile=(icon,title,description,actions='')=>`<div class="curriculum-overview-cell">
+  <span class="curriculum-icon">${glyph(icon)}</span><h3>${html(title)}</h3>
+  <p>${html(description)}</p>${actions?toolbar(actions):''}
+ </div>`;
+ const curriculumOverview=(statusTile,book)=>statusTile||book.visible?card('المنهج والكتاب',`<div class="curriculum-overview-grid">${statusTile}${
+  book.visible?curriculumTile('file','كتاب الإنجليزية A1','الكتاب الكامل والوحدات',bookLink('فتح الكتاب بالكامل')):''
+ }</div>`):'';
  const emptyCourse=()=>card('', '<p class="muted">اختر دورة من القائمة لعرض البيانات.</p>');
  function nearDate(seconds){return seconds?new Date(Number(seconds)*1000).toLocaleString('ar-SA',{timeZone:'Asia/Riyadh',calendar:'gregory'}):'—';}
  function studentActions(row){
@@ -283,7 +291,7 @@ export function createPages(d){
    columns:[['اسم المتدرب',.34],['الحالة',.18],['الحضور',.13],['الانصراف',.13],['ملاحظات',.22]],
    rows:attendanceRows.filter(x=>!state.filter||x.state===state.filter).map(x=>[x.name,x.state,x.arrived,x.departed,x.note]),approval:true
   });
-  return card('كشف الحضور اليومي',`<div class="columns">${courseBar(courses)}<label class="filter">اليوم<input id="day" type="date" value="${html(state.day)}"></label><label class="filter">حالة الحضور<select id="sheet-filter">${options([opt('','جميع الحالات'),...choices.slice(1)],state.filter)}</select></label></div><p class="muted">بداية الحصة · ${html(value(r.starts))}</p>`+
+  return card('كشف الحضور اليومي',`<div class="columns">${courseBar(courses)}<label class="filter attendance-date">اليوم<input id="day" type="date" value="${html(state.day)}"></label><label class="filter">حالة الحضور<select id="sheet-filter">${options([opt('','جميع الحالات'),...choices.slice(1)],state.filter)}</select></label></div><p class="muted">بداية الحصة · ${html(value(r.starts))}</p>`+
     toolbar(editable?[op('حفظ',()=>act.attendanceSave(payload),'primary'),op('إرسال للمشرف',()=>act.change('attendance.submit',payload))]:[],hasRole('supervisor')?[op('اعتماد الحضور',()=>act.change('attendance.approve',payload))]:[],op('الكشف الأسبوعي',()=>act.attendanceSummary(payload,'week')),op('كشف نهاية الدورة',()=>act.attendanceSummary(payload,'course')),op('طباعة أو حفظ PDF',printAttendance))+markup);
  },
  async grades(){
@@ -361,10 +369,9 @@ export function createPages(d){
     :op('سحب المنهج من الجميع',()=>moveCurriculum(cid,'withdraw'),'danger')):
     stage==='supervisor'?op('إرسال المنهج للمعلم والطلاب',()=>moveCurriculum(cid,'send'),'primary'):
      stage==='learners'?op('سحب المنهج من المعلم والطلاب',()=>moveCurriculum(cid,'recall'),'danger'):'';
-   curriculumCell=`<div class="curriculum-overview-cell"><h3>حالة المنهج</h3><p role="status">${curriculumLabels[stage]}</p>${action?toolbar(action):''}</div>`;
+   curriculumCell=curriculumTile('shield','حالة المنهج',curriculumLabels[stage]??status(stage),action);
   }
-  const bookCell=book.visible?`<div class="curriculum-overview-cell"><h3>كتاب الإنجليزية A1</h3><p class="muted">الوحدات والكتاب الكامل</p>${bookLink('فتح الكتاب الكامل')}</div>`:'';
-  const overview=curriculumCell||bookCell?card('حالة المنهج وكتاب الإنجليزية A1',`<div class="curriculum-overview-grid">${curriculumCell}${bookCell}</div>`):'';
+  const overview=curriculumOverview(curriculumCell,book);
   const bookUnits=book.visible?unitCards('unit','فتح',true):'';
   return card('المناهج والدروس',courseBar(courses)+edits)+overview+bookUnits+
    units.map(unit=>disclosure('الوحدة '+unit,lessonList(rows.filter(r=>r.unit===unit),manager||isLive()))).join('');
@@ -377,12 +384,11 @@ export function createPages(d){
 	   isLive()?null:api('curriculum.status',{course:cid})]);
 	  const records=list(lessons);
 	  const units=[...new Set(records.map(row=>row.unit))];
-	  const curriculumCell=curriculum?`<div class="curriculum-overview-cell"><h3>حالة المنهج</h3><p role="status">${curriculumLabels[curriculum.stage]??status(curriculum.stage)}</p></div>`:'';
-	  const bookCell=book.visible?`<div class="curriculum-overview-cell"><h3>كتاب الإنجليزية A1</h3><p class="muted">الوحدات والكتاب الكامل</p>${bookLink('فتح الكتاب الكامل')}</div>`:'';
-	  const overview=curriculumCell||bookCell?card('حالة المنهج وكتاب الإنجليزية A1',`<div class="curriculum-overview-grid">${curriculumCell}${bookCell}</div>`):'';
+	  const curriculumCell=curriculum?curriculumTile('shield','حالة المنهج',curriculumLabels[curriculum.stage]??status(curriculum.stage)):'';
+	  const overview=curriculumOverview(curriculumCell,book);
 	  return header+overview+(book.visible?unitCards('unit','فتح',true):'')+
 	   units.map(unit=>disclosure('الوحدة '+unit,lessonList(records.filter(row=>row.unit===unit),false))).join('')+
-	   (!curriculumCell&&!book.visible&&!units.length?card('','<p class="muted">لا توجد وحدات مرسلة لهذه الدورة.</p>'):'');
+	   (!overview&&!units.length?card('','<p class="muted">لا توجد وحدات مرسلة لهذه الدورة.</p>'):'');
 	 },
  async homework(){
   const courses=await representative(),cid=state.course;

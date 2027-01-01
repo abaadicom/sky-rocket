@@ -1,4 +1,4 @@
-import {openReport} from './report-print.js';
+import {openReport} from './report-print.js?v=skyrocket-v50-13-mobile';
 import {normalizePhone} from './placement-contact.js';
 import {takeGoalExam} from './placement-goals.js?v=polish-19';
 import {gradeAverage,gradeRating,gradeHeadline,financeDate} from './summary.js?v=skyrocket-v50-9-mobile';

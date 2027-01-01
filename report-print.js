@@ -5,15 +5,17 @@ const paper={width:794,height:1123};
 const perPage=25;
 const label='معهد سكاي روكيت للتدريب';
 
-function reportMarkup({title,subtitle,columns,rows,approval}){
+function reportMarkup({title,subtitle,columns,rows,approval},print=false){
+ const manyColumns=columns.length>3;
  return `<article class="report-sheet" dir="rtl">
-  <header><p>${label}</p><h2>${html(title)}</h2>${subtitle?`<p>${html(subtitle)}</p>`:''}</header>
-  <table><colgroup>${columns.map(([,width])=>`<col style="width:${width*100}%">`).join('')}</colgroup>
-   <thead><tr>${columns.map(([name])=>`<th scope="col">${html(name)}</th>`).join('')}</tr></thead>
-   <tbody>${rows.length?rows.map(row=>`<tr>${row.map(cell=>`<td><bdi>${html(value(cell))}</bdi></td>`).join('')}</tr>`).join(''):
-    `<tr><td colspan="${columns.length}">لا توجد سجلات للعرض.</td></tr>`}</tbody>
+  ${print?`<header><p>${label}</p><h2>${html(title)}</h2>${subtitle?`<p>${html(subtitle)}</p>`:''}</header>`:
+   subtitle?`<p class="report-meta" dir="auto">${html(subtitle)}</p>`:''}
+  <table class="${manyColumns&&rows.length?'report-wide':''}" role="table"><colgroup>${columns.map(([,width])=>`<col style="width:${width*100}%">`).join('')}</colgroup>
+   <thead role="rowgroup"><tr role="row">${columns.map(([name])=>`<th scope="col" role="columnheader">${html(name)}</th>`).join('')}</tr></thead>
+   <tbody role="rowgroup">${rows.length?rows.map(row=>`<tr role="row">${row.map((cell,index)=>`<td role="cell" data-label="${html(columns[index][0])}"><bdi>${html(value(cell))}</bdi></td>`).join('')}</tr>`).join(''):
+    `<tr role="row"><td role="cell" colspan="${columns.length}">لا توجد سجلات للعرض.</td></tr>`}</tbody>
   </table>
-  ${approval?`<section class="report-approval"><div><strong>اعتماد مدير المعهد</strong><p>الاسم والتوقيع</p></div><div><strong>ختم المعهد</strong></div></section>`:''}
+  ${print&&approval?`<section class="report-approval"><div><strong>اعتماد مدير المعهد</strong><p>الاسم والتوقيع</p></div><div><strong>ختم المعهد</strong></div></section>`:''}
  </article>`;
 }
 
@@ -80,25 +82,38 @@ async function reportPdf({title,subtitle,columns,rows,approval}){
 }
 
 export function openReport(report){
- const markup=reportMarkup(report);
- const pane=show(report.title,`<div class="actionbar report-controls">
-  <button type="button" class="action primary" data-report-print>طباعة · A4</button>
-  <button type="button" class="action" data-report-pdf>حفظ PDF</button>
- </div><p data-report-status role="status" hidden></p><div class="report-preview">${markup}</div>`);
+ const pane=show(report.title,`<div class="report-preview">${reportMarkup(report)}</div>
+  <div class="report-controls">
+   <button type="button" class="action primary" data-report-print>طباعة A4</button>
+   <button type="button" class="action" data-report-pdf>حفظ PDF</button>
+  </div><p class="report-status" data-report-status role="status" hidden></p>`);
  const sheet=document.createElement('div');
  sheet.id='active-print-report';
- sheet.innerHTML=markup;
  const rule=document.createElement('style');
  rule.textContent='@page { size: A4 portrait; margin: 15mm; }';
- document.body.append(sheet);
- document.head.append(rule);
- document.body.classList.add('printing-report');
- setCleanup(()=>{
+ const preparePrint=()=>{
+  if(sheet.isConnected)return;
+  sheet.innerHTML=reportMarkup(report,true);
+  document.body.append(sheet);
+  document.head.append(rule);
+  document.body.classList.add('printing-report');
+ };
+ const clearPrint=()=>{
   sheet.remove();
   rule.remove();
   document.body.classList.remove('printing-report');
+ };
+ window.addEventListener('beforeprint',preparePrint);
+ window.addEventListener('afterprint',clearPrint);
+ setCleanup(()=>{
+  window.removeEventListener('beforeprint',preparePrint);
+  window.removeEventListener('afterprint',clearPrint);
+  clearPrint();
  });
- pane.querySelector('[data-report-print]').onclick=()=>window.print();
+ pane.querySelector('[data-report-print]').onclick=()=>{
+  preparePrint();
+  window.print();
+ };
  const download=pane.querySelector('[data-report-pdf]');
  const status=pane.querySelector('[data-report-status]');
  download.onclick=async()=>{

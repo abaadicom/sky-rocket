@@ -9,8 +9,8 @@ import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=p
 import * as service from './service.js?v=skyrocket-v50-2-review';
 import * as ui from './ui.js';
 import * as excel from './excel.js';
-import {createPages} from './pages.js?v=skyrocket-v50-12-mobile';
-import {createActions} from './actions.js?v=skyrocket-v50-12-mobile';
+import {createPages} from './pages.js?v=skyrocket-v50-13-mobile';
+import {createActions} from './actions.js?v=skyrocket-v50-13-mobile';
 import {bindGoalCards,goalCards,goalLabels,showGoal} from './goals.js?v=bilingual-18';
 import {channelLabel,courseRequest,linkFor,receptionControl,setContactConfig,socialControls} from './contact.js';
 const {api,isLive,user,connect,disconnect,selectRole,roles,menus,perms,titles,today,localMode,publicGoalTest,publicAnnouncements}=service;
