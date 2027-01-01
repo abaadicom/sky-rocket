@@ -17,10 +17,10 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-app-v45-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-app-v45-512.png">
 <link rel="icon" href="assets/skyrocket-app-v45.ico">
-<link rel="stylesheet" href="style.css?v=skyrocket-v50-9-mobile">
+<link rel="stylesheet" href="style.css?v=skyrocket-v50-10-mobile">
 <link rel="stylesheet" href="option2-review.css?v=skyrocket-v50-4-option2-review">
 <link rel="stylesheet" href="v50.5-review.css?v=skyrocket-v50-5-review-r6">
-<script type="module" src="app.js?v=skyrocket-v50-9-mobile"></script>
+<script type="module" src="app.js?v=skyrocket-v50-10-mobile"></script>
 <style>
 @media (max-width: 700px) and (orientation: portrait) {
  .startup-splash {
@@ -82,6 +82,7 @@
 <script>
 (() => {
  const splash=document.getElementById('startup-splash');
+ const duration=4000;
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let closed=false;
  let wait=reducedMotion?0:700;
@@ -104,7 +105,7 @@
  splash.querySelector('[data-splash-skip]').addEventListener('click',finish,{once:true});
  const narrowPortrait=matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
  if(!narrowPortrait||reducedMotion){
-  openingTimer=setTimeout(finish,3000-wait);
+  openingTimer=setTimeout(finish,duration-wait);
   return;
  }
  splash.classList.add('opening-video-pending');
@@ -118,16 +119,16 @@
   clearTimeout(loadTimer);
   video.remove();
   splash.classList.remove('opening-video-pending');
-  openingTimer=setTimeout(finish,3000-wait);
+  openingTimer=setTimeout(finish,duration-wait);
  };
  video.addEventListener('playing',()=>{
   if(closed||openingTimer!==undefined)return;
   clearTimeout(loadTimer);
   wait=300;
   splash.classList.replace('opening-video-pending','has-opening-video');
-  openingTimer=setTimeout(finish,3000-wait);
+  openingTimer=setTimeout(finish,duration-wait);
  },{once:true});
- video.src='./skyrocket-opening.mp4';
+ video.src='./skyrocket-opening-4s.mp4';
  loadTimer=setTimeout(useFallback,850);
  video.play().catch(useFallback);
 })();

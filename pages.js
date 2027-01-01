@@ -291,16 +291,16 @@ export function createPages(d){
      ${row['manualWeek'+week]?'<small class="grade-parts">درجة معدّلة</small>':''}</div>`;
    }).join('');
    return `<details class="admin-group grade-record" data-grade-row data-student="${Number(sid)}">
-    <summary><span class="grade-name">${html(row.name)}</span>
+    <summary><span class="grade-name"><small>المتدرب</small>${html(row.name)}</span>
      <span class="grade-latest" data-latest data-tone="${latest.tone}">
       <span data-latest-period>${latest.period}</span><bdi data-latest-score>${percent(latest.score)}</bdi><span data-latest-rating ${latest.score==null?'hidden':''}>${latest.rating}</span>
      </span>
      <svg class="admin-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </summary>
-    <div class="admin-group-content"><div class="grade-week-list">${weekly}</div>
+    <div class="grade-expanded"><div class="grade-week-list">${weekly}</div>
      <div class="grade-final"><span>النسبة النهائية <output data-average>${percent(row.average)}</output></span>
       <span>التقدير <output data-rating>${gradeRating(row.average)}</output></span></div>
-     ${toolbar(op('ملف الطالب',()=>act.profile({id:sid,course:cid})),op('مراسلة',()=>act.contact(cid,sid,'grades')))}
+     <div class="grade-expanded-actions">${toolbar(op('ملف الطالب',()=>act.profile({id:sid,course:cid})),op('مراسلة',()=>act.contact(cid,sid,'grades')))}</div>
     </div>
    </details>`;
   }).join('')}</div>`;
