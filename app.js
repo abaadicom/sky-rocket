@@ -9,7 +9,7 @@ import {editGoalExam,takeGoalExam,resumeGoalExam} from './placement-goals.js?v=p
 import * as service from './service.js?v=skyrocket-v50-2-review';
 import * as ui from './ui.js';
 import * as excel from './excel.js';
-import {createPages} from './pages.js?v=skyrocket-v50-5-review-r6';
+import {createPages} from './pages.js?v=skyrocket-v50-7-mobile';
 import {createActions} from './actions.js?v=skyrocket-v50-2-review';
 import {bindGoalCards,goalCards,goalLabels,showGoal} from './goals.js?v=bilingual-18';
 import {channelLabel,courseRequest,linkFor,receptionControl,setContactConfig,socialControls} from './contact.js';
@@ -48,7 +48,7 @@ function updateReceptionContact(){
 updateReceptionContact();
 const leaders=['manager','supervisor'],writers=['manager','reception'];
 const icons={home:'house',register:'clipboard-check',courses:'book-open',teachers:'users',students:'users',attendance:'clipboard-check',lessons:'book-open',received:'book-open',homework:'clipboard-check',lab:'headphones',exams:'graduation-cap',grades:'clipboard-check',certificates:'graduation-cap',reports:'clipboard-check',finance:'clipboard-check',messages:'bell',control:'house',profile:'users',about:'house'};
-const state={page:'home',course:0,day:today(),months:6,financeMonth:'',tab:'account',filter:'',serial:0};
+const state={page:'home',course:0,day:today(),months:6,financeMonth:'',tab:'',filter:'',serial:0};
 let nextOp=0,dynamic=new Map(),courseCache=[];
 const previousPages=[];
 const getCourses=async()=>courseCache=list(await api('courses'));
@@ -176,7 +176,7 @@ document.addEventListener('click',async e=>{
    case 'bottom-home': if(visitor.hidden)await go('home');else window.scrollTo(0,0);break;
    case 'center':
     setMenu(false);
-    if(visitor.hidden)await go('control',{tab:'account'});
+    if(visitor.hidden)await go('control',{tab:''});
     else ui.show('لوحة التحكم',center.accountCenter(null));
     break;
    case 'my-profile':{
@@ -446,7 +446,7 @@ function resetAccountView(){
  $('[data-unread]',bottom).hidden=true;
  ++state.serial;previousPages.length=0;
  layout.classList.remove('visitor-mode');
- state.page='home';state.course=0;state.tab='account';state.filter='';state.gradeEditCourse=null;
+ state.page='home';state.course=0;state.tab='';state.filter='';state.gradeEditCourse=null;
  ui.setDialogReturn(null);if($('#modal').open)ui.close();
  view.replaceChildren();nav.replaceChildren();
  loginForm.reset();
@@ -515,7 +515,7 @@ loginForm.addEventListener('submit',async e=>{
  try{
   await connect(loginForm.elements.username.value.trim(),loginForm.elements.password.value);
   loginForm.reset();hideOutside();
-  await go('home',{course:0,tab:'account'});
+  await go('home',{course:0,tab:''});
   if(user().role==='student'&&!user().temporary){const active=await api('exam.active');if(active.exam){await go('exams',{course:Number(active.exam.course)});await ctx.actions.takeExam(active.exam);}}
   if(!user()?.temporary)void syncCenter(false);
  }catch(err){feedback.textContent=message(err);}
@@ -553,7 +553,7 @@ if(roles[restoreBookRole]&&availableRoles(restoreBookRole)){
  }
 }else if(!localMode&&await service.restoreSession()){
  hideOutside();
- await go('home',{course:0,tab:'account'});
+ await go('home',{course:0,tab:''});
  if(user()?.role==='student'&&!user().temporary){
   const active=await api('exam.active').catch(()=>({}));
   if(active.exam){await go('exams',{course:Number(active.exam.course)});await ctx.actions.takeExam(active.exam);}

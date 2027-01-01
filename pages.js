@@ -143,25 +143,16 @@ export function createPages(d){
  async control(){
   const management=hasRole('manager');
   const groups=[
-   ['الحساب والصلاحيات', [['بيانات الدخول','account','profile'],...(management?[['الصلاحيات','staff','shield']]:[])]],
-   ['الإدارة الأكاديمية', [...(staff()?[['الاعتمادات','approvals','shield'],['كشف الدرجات','grades','file'],['الحضور','attendance','file']]:[]),...(canManageGoalTests()?[['اختبارات المسارات','goal-tests','file']]:[])]],
-   ['الإعلانات والتواصل', [...(staff()?[['إدارة الإعلانات','announcements','bell']]:[]),...(management?[
+   ['الإدارة الأكاديمية','file', [...(staff()?[['الاعتمادات','approvals','shield'],['كشف الدرجات','grades','file'],['الحضور','attendance','file']]:[]),...(canManageGoalTests()?[['اختبارات المسارات','goal-tests','file']]:[])]],
+   ['الإعلانات والتواصل','bell', [...(staff()?[['إدارة الإعلانات','announcements','bell']]:[]),...(management?[
     ['إعداد قنوات التواصل','center-channels','phone'],['نشر إعلان حصري','center-exclusive','bell'],['صندوق الشكاوى والاقتراحات','center-feedback-inbox','chat']]:[]),
     ...(hasRole('manager','supervisor','teacher')?[['إرسال تنبيه','center-send-notice','bell']]:[])]],
-   ['إعدادات متقدمة', management?[['إعداد Claude','claude','settings'],['مسح البيانات','reset','trash']]:[]]
+   ['إعدادات متقدمة','settings', management?[['إعداد Claude','claude','settings'],['مسح البيانات','reset','trash']]:[]],
+   [management?'إعدادات المدير':'إعدادات الحساب','profile',[['بيانات الدخول','account','profile']]],
+   ['الصلاحيات','shield',management?[['إدارة الموظفين والصلاحيات','staff','shield']]:[]]
   ];
-  const tabs=groups.flatMap(([,items])=>items).filter(([,key])=>!key.startsWith('center-'));
-  if(!tabs.some(([,key])=>key===state.tab))state.tab='account';
-  const administration=groups.filter(([,items])=>items.length).map(([title,items])=>
-   `<section class="admin-group"><h3>${title}</h3><div class="admin-grid">${items.map(([label,key,icon])=>{
-    const direct=key.startsWith('center-');
-    const active=state.tab===key;
-    const token=direct?'':op(label,async()=>{
-     state.tab=key;await render();
-     document.querySelector('.admin-detail')?.scrollIntoView({block:'start'});
-    }).match(/data-key="([^"]+)"/)[1];
-    return `<button type="button" class="admin-tile${key==='reset'?' admin-destructive':''}" data-act="${direct?key:'op'}" ${direct?'':`data-key="${token}" aria-pressed="${active}"`}>${glyph(icon)}<span>${html(label)}</span></button>`;
-   }).join('')}</div></section>`).join('');
+  const tabs=groups.flatMap(([, ,items])=>items).filter(([,key])=>!key.startsWith('center-'));
+  if(!tabs.some(([,key])=>key===state.tab))state.tab='';
   let body='';
   switch(state.tab){
    case 'account':body=card('إعدادات الحساب',`<p>${html(user().name||user().username)} · ${html(d.roles[user().role])}</p>`+toolbar(op('تعديل اسم المستخدم وكلمة المرور',act.account,'primary'),...(staff()?[link('إجمالي المسجلين','registered')]:[])));break;
@@ -184,7 +175,29 @@ export function createPages(d){
    case 'claude':body=card('إعداد Claude',`<p>${isLive()?'أضف مفتاح Anthropic إلى متغير ANTHROPIC_API_KEY في استضافة المعهد.':'يمكنك فتح المحادثة التجريبية من المعمل. الردود التجريبية محلية.'}</p>`+toolbar(op('فحص إعداد المحادثة',act.checkClaude),link('فتح المعمل','lab')));break;
    case 'reset':body=card('مسح البيانات',`<p>${isLive()?'هذا الإجراء يمسح بيانات الاستضافة المرتبطة بالحساب الحالي.':'إعادة بيانات التجربة إلى حالتها الأولى.'}</p>`+toolbar(op('مسح البيانات',act.reset,'danger')));break;
   }
-  return accountCenter(user(),card('إدارة الحساب والمعهد',administration+`<div class="admin-detail">${body}</div>`));
+  const administration=groups.filter(([, ,items])=>items.length).map(([title,icon,items])=>{
+   const active=items.some(([,key])=>state.tab===key);
+   const tiles=items.map(([label,key,itemIcon])=>{
+    const direct=key.startsWith('center-');
+    const classes=`admin-tile${key==='reset'?' admin-destructive':''}`;
+    const content=`${glyph(itemIcon)}<span>${html(label)}</span>`;
+    if(direct)return `<button type="button" class="${classes}" data-act="${key}">${content}</button>`;
+    const select=async()=>{
+     state.tab=key;
+     await render();
+     const detail=document.querySelector('.admin-detail');
+     detail?.focus({preventScroll:true});
+     detail?.scrollIntoView({block:'nearest'});
+    };
+    const token=op(label,select).match(/data-key="([^"]+)"/)[1];
+    return `<button type="button" class="${classes}" data-act="op" data-key="${token}" aria-pressed="${state.tab===key}">${content}</button>`;
+   }).join('');
+   return `<details class="admin-group"${active?' open':''}>
+    <summary>${glyph(icon)}<span>${html(title)}</span><svg class="admin-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="admin-group-content"><div class="admin-grid">${tiles}</div>${active?`<div class="admin-detail" tabindex="-1">${body}</div>`:''}</div>
+   </details>`;
+  }).join('');
+  return accountCenter(user(),card('إدارة الحساب والمعهد',administration));
  },
  async register(){
   const courses=await getCourses();

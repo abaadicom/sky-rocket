@@ -1,9 +1,9 @@
-const CACHE_NAME = 'skyrocket-shell-v50-6-entry-intro';
+const CACHE_NAME = 'skyrocket-shell-v50-7-video-intro';
 const SHELL_FILES = [
   './',
   './index.html',
   './manifest.webmanifest?v=review-2026-6',
-  './style.css?v=skyrocket-v50-6-entry-intro',
+  './style.css?v=skyrocket-v50-7-mobile',
   './v50.5-review.css?v=skyrocket-v50-5-review-r6',
   './apple-touch-icon.png',
   './apple-touch-icon-precomposed.png',
@@ -47,6 +47,7 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.endsWith('/skyrocket-opening.mp4')) return;
   if (url.pathname.startsWith('/api') || url.pathname === '/health') return;
 
   event.respondWith(

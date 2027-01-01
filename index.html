@@ -17,10 +17,36 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/skyrocket-app-v45-192.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/skyrocket-app-v45-512.png">
 <link rel="icon" href="assets/skyrocket-app-v45.ico">
-<link rel="stylesheet" href="style.css?v=skyrocket-v50-6-entry-intro">
+<link rel="stylesheet" href="style.css?v=skyrocket-v50-7-mobile">
 <link rel="stylesheet" href="option2-review.css?v=skyrocket-v50-4-option2-review">
 <link rel="stylesheet" href="v50.5-review.css?v=skyrocket-v50-5-review-r6">
-<script type="module" src="app.js?v=skyrocket-v50-6-entry-intro"></script>
+<script type="module" src="app.js?v=skyrocket-v50-7-mobile"></script>
+<style>
+.startup-splash video { display: none; }
+.startup-splash.has-opening-video { transition-duration: 300ms; }
+.startup-splash.has-opening-video::after { display: none; }
+.startup-splash.has-opening-video video {
+ display: block;
+ position: absolute;
+ inset: 0;
+ width: 100%;
+ height: 100%;
+ object-fit: fill;
+ pointer-events: none;
+}
+.startup-splash.has-opening-video .startup-splash-content { opacity: 0; }
+.startup-splash.has-opening-video .startup-splash-skip {
+ inset: 0 auto auto 0;
+ width: 26%;
+ height: 8%;
+ min-height: 44px;
+ padding: 0;
+ border: 0;
+ color: transparent;
+ background: transparent;
+ outline-offset: -5px;
+}
+</style>
 </head>
 <body>
 <section id="startup-splash" class="startup-splash" aria-label="هوية سكاي روكيت" aria-live="polite">
@@ -39,11 +65,16 @@
 <script>
 (() => {
  const splash=document.getElementById('startup-splash');
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
  let closed=false;
- const wait=matchMedia('(prefers-reduced-motion: reduce)').matches?0:700;
+ let wait=reducedMotion?0:700;
+ let openingTimer;
+ let loadTimer;
  const finish=()=>{
   if(closed)return;
   closed=true;
+  clearTimeout(openingTimer);
+  clearTimeout(loadTimer);
   splash.classList.add('is-leaving');
   splash.setAttribute('aria-hidden','true');
   splash.inert=true;
@@ -54,7 +85,32 @@
   },wait);
  };
  splash.querySelector('[data-splash-skip]').addEventListener('click',finish,{once:true});
- setTimeout(finish,3000-wait);
+ const narrowPortrait=matchMedia('(max-width: 700px) and (orientation: portrait)').matches;
+ if(!narrowPortrait||reducedMotion){
+  openingTimer=setTimeout(finish,3000-wait);
+  return;
+ }
+ const video=document.createElement('video');
+ video.muted=true;
+ video.playsInline=true;
+ video.setAttribute('aria-hidden','true');
+ splash.prepend(video);
+ const useFallback=()=>{
+  if(closed||openingTimer!==undefined)return;
+  clearTimeout(loadTimer);
+  video.remove();
+  openingTimer=setTimeout(finish,3000-wait);
+ };
+ video.addEventListener('playing',()=>{
+  if(closed||openingTimer!==undefined)return;
+  clearTimeout(loadTimer);
+  wait=300;
+  splash.classList.add('has-opening-video');
+  openingTimer=setTimeout(finish,3000-wait);
+ },{once:true});
+ video.src='./skyrocket-opening.mp4';
+ loadTimer=setTimeout(useFallback,850);
+ video.play().catch(useFallback);
 })();
 </script>
 <main id="signin" class="signin" hidden>
