@@ -1,7 +1,8 @@
+import {openReport} from './report-print.js';
 import {normalizePhone} from './placement-contact.js';
 import {takeGoalExam} from './placement-goals.js?v=polish-19';
 import {gradeAverage,gradeRating,gradeHeadline,financeDate} from './summary.js?v=skyrocket-v50-9-mobile';
-import {certificateMarkup,fitCertificateName,certificatePdf} from './certificate.js';
+import {certificateMarkup,fitCertificateName,certificatePdf} from './certificate.js?v=skyrocket-v50-12-mobile';
 import {createTrainingActions} from './training.js?v=polish-19';
 const studentHeads=['name','phone','email','guardian','branch','course','amount','method'];
 const names=['الاسم','الجوال','البريد','جوال ولي الأمر','الفرع','رقم الدورة','المدفوع','طريقة الدفع'];
@@ -338,13 +339,20 @@ export function createActions(d){
   takeGoalExam(d.publicGoalTest,'english',{demo:d.localMode,onRegister:details=>studentForm(null,null,details).catch(d.error)});
  }
  function attendanceSave(payload){
-  const rows=[...document.querySelectorAll('#attendance-sheet tbody tr')].map(tr=>({student:Number(tr.dataset.student),...Object.fromEntries([...tr.querySelectorAll('input,select')].map(el=>[el.name,el.value]))}));
+  const rows=[...document.querySelectorAll('#attendance-sheet [data-student]')].map(tr=>({student:Number(tr.dataset.student),...Object.fromEntries([...tr.querySelectorAll('input,select')].map(el=>[el.name,el.value]))}));
   return change('attendance.batch',{...payload,draft:true,rows});
  }
  async function attendanceSummary(payload,period){
   const r=await api('attendance.summary',{...payload,period});
   const headers=[['name','المتدرب'],['present','حاضر'],['late','متأخر'],['absent','غائب'],['total','الإجمالي']];
-  show(period==='week'?'كشف الحضور الأسبوعي':'كشف حضور نهاية الدورة',table(list(r),headers,row=>op('مراسلة',()=>contact(payload.course,row.student??row.id,'attendance')))+toolbar(op('تصدير كشف الحضور',()=>exportTable('كشف الحضور.xlsx',list(r),headers)),op('طباعة أو حفظ PDF',()=>print())));
+  const title=period==='week'?'كشف الحضور الأسبوعي':'كشف حضور نهاية الدورة';
+  const rows=list(r);
+  const printSummary=()=>openReport({
+   title,subtitle:[d.courseName(),period==='week'?payload.day:''].filter(Boolean).join(' · '),
+   columns:[['اسم المتدرب',.40],['حاضر',.15],['متأخر',.15],['غائب',.15],['الإجمالي',.15]],
+   rows:rows.map(row=>[row.name,row.present,row.late,row.absent,row.total]),approval:true
+  });
+  show(title,table(rows,headers,row=>op('مراسلة',()=>contact(payload.course,row.student??row.id,'attendance')))+toolbar(op('تصدير كشف الحضور',()=>exportTable('كشف الحضور.xlsx',rows,headers)),op('طباعة أو حفظ PDF',printSummary)));
  }
  async function gradeSave(course){
   const lines=[...document.querySelectorAll('[data-grade-sheet] [data-grade-row]')];

@@ -1,3 +1,4 @@
+import {openReport} from './report-print.js';
 import {glyph} from './account-center.js?v=quickchat-1';
 import {accountCenter} from './account-center.js?v=quickchat-1';
 import {homeCarousel} from './home-carousel.js?v=skyrocket-v50-4-option2-review';
@@ -8,7 +9,7 @@ import {socialControls} from './contact.js';
 import {goalCards,goalLabels} from './goals.js?v=bilingual-18';
 import {weeks,gradeRating,gradeAverage,gradeHeadline,financeSummary,financeDate,financeMonth} from './summary.js?v=skyrocket-v50-9-mobile';
 export function createPages(d){
- const {api,list,state,card,toolbar,button,op,go,render,html,value,table,cell,actionGroup,number,id,opt,options,courseBar,filterBar,getCourses,selected,staff,hasRole,canManageGoalTests,user,isLive}=d;
+ const {api,list,state,card,toolbar,button,op,go,render,html,value,table,actionGroup,number,id,opt,options,courseBar,filterBar,getCourses,selected,staff,hasRole,canManageGoalTests,user,isLive}=d;
  const act=d.actions;
  const writer=()=>hasRole('manager','reception');
  const examAdmin=()=>hasRole('manager','supervisor');
@@ -16,8 +17,9 @@ export function createPages(d){
  const link=(name,page)=>button(name,{nav:page});
  const bookLink=(label,query='')=>`<a class="action primary sample-course-link" href="./english-a1.html${query}">${html(label)}</a>`;
  const bookStatus=cid=>!isLive()&&Number(cid)===bookCourse?api('book.status',{course:cid}):Promise.resolve({visible:false});
- const unitCards=(view='unit',label='فتح')=>`<ul class="curriculum-units" aria-label="وحدات المنهج">${a1Units.map((unit,index)=>{
+ const unitCards=(view='unit',label='فتح',collapsible=false)=>`<ul class="curriculum-units" aria-label="وحدات المنهج">${a1Units.map((unit,index)=>{
   const week=index+1;
+  if(collapsible)return `<li>${disclosure('الوحدة '+number(week),`<p class="unit-subtitle" lang="en" dir="ltr">${html(unit.title)}</p>`+toolbar(bookLink(label,`?view=${view}&week=${week}`)))}</li>`;
   return `<li class="curriculum-unit">
    <div class="curriculum-unit-copy"><strong>الوحدة ${number(week)}</strong>
    <span lang="en" dir="ltr">${html(unit.title)}</span></div>
@@ -35,6 +37,21 @@ export function createPages(d){
   const courses=await getCourses();if(choose)selected(courses);return courses;
  };
  const simple=(name,collection,columns,ops)=>card(name,table(collection,columns,ops));
+ const disclosure=(title,body,{attributes='',hint=''}={})=>`<details class="admin-group list-disclosure" ${attributes}>
+  <summary><span class="list-disclosure-title" dir="auto">${html(value(title))}</span>${hint?`<small>${html(hint)}</small>`:''}
+   <svg class="admin-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+  <div class="admin-group-content">${body}</div>
+ </details>`;
+ const recordFields=fields=>fields.length?`<dl class="record-fields">${fields.map(([label,content])=>`<div><dt>${html(label)}</dt><dd>${content}</dd></div>`).join('')}</dl>`:'';
+ function records(entries,columns,actions,summary=0){
+  if(!entries.length)return '<p class="muted">لا توجد سجلات للعرض.</p>';
+  return entries.map(row=>{
+   const fields=columns.map(([key,label])=>[label,value(typeof key==='function'?key(row):row[key])]);
+   const search=[...Object.values(row).filter(v=>typeof v==='string'),...fields.map(([,content])=>content)].join(' ').toLowerCase();
+   return disclosure(fields[summary][1],recordFields(fields.filter((_,i)=>i!==summary).map(([label,content])=>[label,`<bdi>${html(content)}</bdi>`]))+
+    toolbar(actions?.(row)??''),{attributes:`data-search="${html(search)}"`});
+  }).join('');
+ }
  const emptyCourse=()=>card('', '<p class="muted">اختر دورة من القائمة لعرض البيانات.</p>');
  function nearDate(seconds){return seconds?new Date(Number(seconds)*1000).toLocaleString('ar-SA',{timeZone:'Asia/Riyadh',calendar:'gregory'}):'—';}
  function studentActions(row){
@@ -42,7 +59,7 @@ export function createPages(d){
    hasRole('manager')?op('حذف',()=>act.remove('المتدرب','student.delete',{student:row.id}),'danger'):''):'')+
    (row.phone?op('واتساب',()=>act.whatsapp(row.phone,row.name)):'');
  }
- function lessonList(rows,editable=false){return table(rows,[['title','عنوان الدرس'],['unit','الوحدة'],['part','الجزء']],row=>
+ function lessonList(rows,editable=false){return records(rows,[['title','عنوان الدرس'],['unit','الوحدة'],['part','الجزء']],row=>
   op('فتح',()=>act.lesson(row,editable))+(editable?actionGroup(op('تعديل',()=>act.lessonForm(row)),op('حذف',()=>act.remove('الدرس','lesson.delete',{lesson:row.id}),'danger')):''));}
  function ledger({payments,expenses},years,money){
   const records=[...payments.map(row=>({...row,kind:'payment'})),...expenses.map(row=>({...row,kind:'expense'}))];
@@ -220,21 +237,21 @@ export function createPages(d){
  },
 	 async courses(){
 	  const [courses,access]=await Promise.all([getCourses(),isLive()?Promise.resolve({canOpen:false,canClose:false}):api('course.registration.access').catch(()=>({canOpen:false,canClose:false}))]);
-	  return card('إدارة الدورات',toolbar(hasRole('manager','supervisor')&&(isLive()||access.canOpen)?[op('فتح دورة جديدة',()=>act.courseForm(),'primary')]:[],hasRole('manager')?[op('استيراد حزمة المنهج',act.importPack)]:[],staff()?[link('المناهج والدروس','lessons')]:[],link('المعمل','lab'),link('الاختبارات','exams'))+table(courses,[['name','الدورة'],['teacher_name','المعلم'],['branch','الفرع'],[c=>courseDate(c.start_date),'تاريخ البداية'],[c=>courseDate(c.end_date),'تاريخ النهاية'],['lesson_start','وقت الحصة'],[c=>`${dashboardNumber(c.enrolled)} / ${dashboardNumber(c.required_students)}`,'المسجلون / المطلوب'],[c=>c.registrationOpen===false?'مغلق':'متاح للتسجيل','حالة التسجيل']],c=>{
+	  return card('إدارة الدورات',toolbar(hasRole('manager','supervisor')&&(isLive()||access.canOpen)?[op('فتح دورة جديدة',()=>act.courseForm(),'primary')]:[],hasRole('manager')?[op('استيراد حزمة المنهج',act.importPack)]:[],staff()?[link('المناهج والدروس','lessons')]:[],link('المعمل','lab'),link('الاختبارات','exams'))+records(courses,[['name','الدورة'],['teacher_name','المعلم'],['branch','الفرع'],[c=>courseDate(c.start_date),'تاريخ البداية'],[c=>courseDate(c.end_date),'تاريخ النهاية'],['lesson_start','وقت الحصة'],[c=>`${dashboardNumber(c.enrolled)} / ${dashboardNumber(c.required_students)}`,'المسجلون / المطلوب'],[c=>c.registrationOpen===false?'مغلق':'متاح للتسجيل','حالة التسجيل']],c=>{
    const toggle=c.registrationOpen===false?access.canOpen?op('فتح التسجيل',async()=>{await api('course.update',{course:c.id,registrationOpen:true});await getCourses();await render();},'primary'):'':access.canClose?op('إغلاق التسجيل',async()=>{await api('course.update',{course:c.id,registrationOpen:false});await getCourses();await render();},'danger'):'';
    return op('كشف المتدربين',()=>act.courseRoster(c))+(staff()?op('تعيين المعلم',()=>act.assign(c))+actionGroup(op('تعديل',()=>act.courseForm(c)),hasRole('manager')?op('حذف',()=>act.remove('الدورة','course.delete',{course:c.id}),'danger'):''):'')+toggle;
   }));
  },
  async teachers(){
   const [teachers,courses]=await Promise.all([api('teachers'),getCourses()]);
-  return simple('المعلمون',list(teachers),[['name','المعلم']],teacher=>op('الدورات المعيّنة',()=>act.teacherCourses(teacher,courses)))+
-   simple('تعيين معلمين للدورات',courses,[['name','الدورة'],['teacher_name','المعلم الحالي'],['enrolled','المسجلون'],['required_students','العدد المطلوب']],c=>op('تعيين المعلم للدورة',()=>act.assign(c)));
+  return card('المعلمون',records(list(teachers),[['name','المعلم']],teacher=>op('الدورات المعيّنة',()=>act.teacherCourses(teacher,courses))))+
+   card('تعيين معلمين للدورات',records(courses,[['name','الدورة'],['teacher_name','المعلم الحالي'],['enrolled','المسجلون'],['required_students','العدد المطلوب']],c=>op('تعيين المعلم للدورة',()=>act.assign(c))));
  },
  async students(){
   const courses=await getCourses(),rows=list(await api('students',state.course?{course:state.course}:{}));
   return card('دليل المتدربين',`<div class="columns">${courseBar(courses,'فرز المتدربين حسب الدورة',true)}${filterBar()}</div>`+
    toolbar(writer()?[op('تسجيل متدرب',()=>act.studentForm(null,courses),'primary'),op('استيراد Excel',act.importStudents)]:[],op('تصدير Excel',()=>act.exportStudents(rows)))+
-   table(rows,[['id','الرقم'],['name','الاسم'],['course_name','الدورة'],['average','الدرجة'],[r=>r.result==='passed'?'اجتاز':r.result==='failed'?'لم يجتز':'قيد التدريب','الحالة']],studentActions));
+   records(rows,[['id','الرقم'],['name','الاسم'],['course_name','الدورة'],['average','الدرجة'],[r=>r.result==='passed'?'اجتاز':r.result==='failed'?'لم يجتز':'قيد التدريب','الحالة']],studentActions,1));
  },
  async registered(){
   const courses=await getCourses(),rows=list(await api('registered.directory',state.course?{course:state.course}:{}));
@@ -249,18 +266,25 @@ export function createPages(d){
   if(!cid)return courseBar(courses)+emptyCourse();
   const payload={course:cid,day:state.day},r=await api('attendance.roster',payload),editable=hasRole('teacher','supervisor');
   const choices=['','حاضر','غائب','متأخر'];
-  const columns=['المتدرب','الحالة','وقت الحضور','وقت الانصراف','ملاحظات','الاعتماد','الإجراءات'];
   const time=(key,x)=>editable?`<input type="time" name="${key}" aria-label="${key==='arrived'?'وقت الحضور':'وقت الانصراف'}" value="${html(x[key]??'')}">`:html(value(x[key]));
-  const markup=`<div class="grid"><table class="record-table attendance-table" id="attendance-sheet" role="table"><thead><tr>${columns.map(x=>`<th scope="col"${x==='الإجراءات'?' class="actions-heading"':''}>${x}</th>`).join('')}</tr></thead><tbody>${list(r).map(x=>{
-   const sid=x.student??x.id,isHidden=state.filter&&x.state!==state.filter;
+  const attendanceRows=list(r);
+  const markup=attendanceRows.length?`<div id="attendance-sheet">${attendanceRows.map(x=>{
+   const sid=x.student??x.id;
    const stateField=editable?`<select class="attendance-state" name="state" aria-label="الحالة">${options(choices,x.state)}</select>`:html(value(x.state));
    const notes=editable?`<input name="note" aria-label="الملاحظات" value="${html(x.note??'')}">`:html(value(x.note));
    const actions=op('مراسلة',()=>act.contact(cid,sid,'attendance'))+
     (editable&&x.state?op('حذف',()=>act.remove('سجل الحضور','attendance.delete',{...payload,student:sid}),'danger'):'');
-   return `<tr role="row" data-attendance="${html(x.state??'')}" data-student="${Number(sid)}"${isHidden?' hidden':''}>${cell('المتدرب',html(x.name),'record-title')}${cell('الحالة',stateField)}${cell('وقت الحضور',time('arrived',x))}${cell('وقت الانصراف',time('departed',x))}${cell('ملاحظات',notes)}${cell('الاعتماد',html(status(x.stage)))}${cell('الإجراءات',`<div class="sheet-action">${actions}</div>`,'record-actions')}</tr>`;
-  }).join('')}</tbody></table></div>`;
+   return disclosure(x.name,recordFields([['الحالة',stateField],['وقت الحضور',time('arrived',x)],['وقت الانصراف',time('departed',x)],['ملاحظات',notes],['الاعتماد',html(status(x.stage))]])+toolbar(actions),{
+    hint:x.state,attributes:`data-attendance="${html(x.state??'')}" data-student="${Number(sid)}"${state.filter&&x.state!==state.filter?' hidden':''}`
+   });
+  }).join('')}</div>`:'<p class="muted">لا توجد سجلات للعرض.</p>';
+  const printAttendance=()=>openReport({
+   title:'كشف الحضور اليومي',subtitle:[courses.find(c=>Number(c.id)===Number(cid))?.name,payload.day].filter(Boolean).join(' · '),
+   columns:[['اسم المتدرب',.34],['الحالة',.18],['الحضور',.13],['الانصراف',.13],['ملاحظات',.22]],
+   rows:attendanceRows.filter(x=>!state.filter||x.state===state.filter).map(x=>[x.name,x.state,x.arrived,x.departed,x.note]),approval:true
+  });
   return card('كشف الحضور اليومي',`<div class="columns">${courseBar(courses)}<label class="filter">اليوم<input id="day" type="date" value="${html(state.day)}"></label><label class="filter">حالة الحضور<select id="sheet-filter">${options([opt('','جميع الحالات'),...choices.slice(1)],state.filter)}</select></label></div><p class="muted">بداية الحصة · ${html(value(r.starts))}</p>`+
-    toolbar(editable?[op('حفظ',()=>act.attendanceSave(payload),'primary'),op('إرسال للمشرف',()=>act.change('attendance.submit',payload))]:[],hasRole('supervisor')?[op('اعتماد الحضور',()=>act.change('attendance.approve',payload))]:[],op('الكشف الأسبوعي',()=>act.attendanceSummary(payload,'week')),op('كشف نهاية الدورة',()=>act.attendanceSummary(payload,'course')),op('طباعة أو حفظ PDF',()=>window.print()))+markup);
+    toolbar(editable?[op('حفظ',()=>act.attendanceSave(payload),'primary'),op('إرسال للمشرف',()=>act.change('attendance.submit',payload))]:[],hasRole('supervisor')?[op('اعتماد الحضور',()=>act.change('attendance.approve',payload))]:[],op('الكشف الأسبوعي',()=>act.attendanceSummary(payload,'week')),op('كشف نهاية الدورة',()=>act.attendanceSummary(payload,'course')),op('طباعة أو حفظ PDF',printAttendance))+markup);
  },
  async grades(){
   const courses=await representative(),cid=state.course;
@@ -304,12 +328,11 @@ export function createPages(d){
     </div>
    </details>`;
   }).join('')}</div>`;
-  const printGrades=()=>{
-   const closed=[...document.querySelectorAll('[data-grade-row]:not([open])')];
-   closed.forEach(row=>{row.open=true;});
-   window.addEventListener('afterprint',()=>closed.forEach(row=>{row.open=false;}),{once:true});
-   window.print();
-  };
+  const printGrades=()=>openReport({
+   title:'كشف الدرجات النهائية',subtitle:[courses.find(c=>Number(c.id)===Number(cid))?.name,'حالة الكشف: '+status(r.stage)].filter(Boolean).join(' · '),
+   columns:[['اسم المتدرب',.72],['الدرجة النهائية',.28]],
+   rows:list(r).map(row=>[row.name,row.average==null?'—':number(row.average)+'٪']),approval:true
+  });
   const label={teacher:'إرسال للمشرف',supervisor:'رفع للمدير',manager:'اعتماد الدرجات'}[user().role];
   const editControls=editing?[op('حفظ الدرجات',()=>act.gradeSave(cid),'primary'),
    administrative?op('إلغاء التعديل',()=>setEditing(false)):null].filter(Boolean):
@@ -342,9 +365,9 @@ export function createPages(d){
   }
   const bookCell=book.visible?`<div class="curriculum-overview-cell"><h3>كتاب الإنجليزية A1</h3><p class="muted">الوحدات والكتاب الكامل</p>${bookLink('فتح الكتاب الكامل')}</div>`:'';
   const overview=curriculumCell||bookCell?card('حالة المنهج وكتاب الإنجليزية A1',`<div class="curriculum-overview-grid">${curriculumCell}${bookCell}</div>`):'';
-  const bookUnits=book.visible?unitCards():'';
+  const bookUnits=book.visible?unitCards('unit','فتح',true):'';
   return card('المناهج والدروس',courseBar(courses)+edits)+overview+bookUnits+
-   units.map(unit=>card('الوحدة '+unit,lessonList(rows.filter(r=>r.unit===unit),manager||isLive()))).join('');
+   units.map(unit=>disclosure('الوحدة '+unit,lessonList(rows.filter(r=>r.unit===unit),manager||isLive()))).join('');
  },
 	 async received(){
 	  const courses=await representative(),cid=state.course;
@@ -357,8 +380,8 @@ export function createPages(d){
 	  const curriculumCell=curriculum?`<div class="curriculum-overview-cell"><h3>حالة المنهج</h3><p role="status">${curriculumLabels[curriculum.stage]??status(curriculum.stage)}</p></div>`:'';
 	  const bookCell=book.visible?`<div class="curriculum-overview-cell"><h3>كتاب الإنجليزية A1</h3><p class="muted">الوحدات والكتاب الكامل</p>${bookLink('فتح الكتاب الكامل')}</div>`:'';
 	  const overview=curriculumCell||bookCell?card('حالة المنهج وكتاب الإنجليزية A1',`<div class="curriculum-overview-grid">${curriculumCell}${bookCell}</div>`):'';
-	  return header+overview+(book.visible?unitCards():'')+
-	   units.map(unit=>card('الوحدة '+unit,lessonList(records.filter(row=>row.unit===unit),false))).join('')+
+	  return header+overview+(book.visible?unitCards('unit','فتح',true):'')+
+	   units.map(unit=>disclosure('الوحدة '+unit,lessonList(records.filter(row=>row.unit===unit),false))).join('')+
 	   (!curriculumCell&&!book.visible&&!units.length?card('','<p class="muted">لا توجد وحدات مرسلة لهذه الدورة.</p>'):'');
 	 },
  async homework(){
@@ -389,7 +412,7 @@ export function createPages(d){
   return card(hasRole('student')?'اختباراتي':'إدارة الاختبارات',courseBar(courses)+
    toolbar(examAdmin()?[op('إنشاء اختبار نظري',()=>act.examForm(),'primary'),op('استيراد أسئلة Excel',act.importExam),op('اختبار استماع عملي',()=>act.examForm(null,'listening')),op('نموذج استماع مؤقّت',act.timedImport)]:[])+
    toolbar([['all','الكل'],['published','مفتوحة'],['draft','مسودات'],['closed','مغلقة']].filter(([k])=>k!=='draft'||examAdmin()).map(([k,label])=>op(label,()=>{state.examFilter=k;return render();},filter===k?'current':'')))+
-   table(visible,[['title','اسم الاختبار'],[x=>x.kind==='listening'?'عملي · استماع':'نظري','النوع'],[x=>x.final?'الفاينل':x.week,'الأسبوع'],['question_count','الأسئلة'],[x=>x.completed?'مكتمل':x.status==='published'?'مفتوح':status(x.status),'الحالة']],r=>
+   records(visible,[['title','اسم الاختبار'],[x=>x.kind==='listening'?'عملي · استماع':'نظري','النوع'],[x=>x.final?'الفاينل':x.week,'الأسبوع'],['question_count','الأسئلة'],[x=>x.completed?'مكتمل':x.status==='published'?'مفتوح':status(x.status),'الحالة']],r=>
     hasRole('student')?op(r.completed?'عرض الدرجة':'بدء أو متابعة الاختبار',()=>act.takeExam(r),'primary'):
     actionGroup(op('عرض التفاصيل',()=>act.examDetails(r)),examAdmin()
      ?op(r.status==='published'?'إغلاق الاختبار':'فتح الاختبار',async()=>{
@@ -400,7 +423,7 @@ export function createPages(d){
  },
  async certificates(){
   const rows=list(await api('certificates.list'));
-  return card('الشهادات الصادرة',toolbar(staff()?[op('إصدار شهادات المؤهلين',act.certIssue,'primary')]:[])+table(rows,[['name','المتدرب'],['course_name','الدورة'],['public_number','رقم الشهادة'],['score','النتيجة']],r=>op('عرض الشهادة',()=>act.certificate(r))+(staff()?op('حذف',()=>act.remove('الشهادة','certificate.delete',{id:r.id}),'danger'):'')));
+  return card('الشهادات الصادرة',toolbar(staff()?[op('إصدار شهادات المؤهلين',act.certIssue,'primary')]:[])+records(rows,[['name','المتدرب'],['course_name','الدورة'],['public_number','رقم الشهادة'],['score','النتيجة']],r=>op('عرض الشهادة',()=>act.certificate(r))+(staff()?op('حذف',()=>act.remove('الشهادة','certificate.delete',{id:r.id}),'danger'):'')));
  },
  async reports(){
 	const actions=toolbar(op('حفظ نسخة احتياطية',act.backup),link('الرسائل والإعلانات','messages'),link('كشف بأسماء المتدربين','registered'),op('تصدير الأسماء Excel',async()=>act.exportStudents(list(await api('export')))),link('كشف نتائج الدورات','grades'),link('كشف الحضور والانصراف','attendance'));
@@ -419,7 +442,7 @@ export function createPages(d){
   const monthRows=visibleBreakdown.map(month=>`<tr><th scope="row">${month.label}</th><td>${money(month.income)}</td><td>${money(month.expenses)}</td><td class="net${net(month)<0?' danger':''}">${money(net(month))}</td></tr>`).join('');
   const undatedRow=!selectedMonth&&(undated.income||undated.expenses)?`<tr><th scope="row">بلا تاريخ</th><td>${money(undated.income)}</td><td>${money(undated.expenses)}</td><td class="net">${money(net(undated))}</td></tr>`:'';
   const months=`<table class="finance-months"><thead><tr><th>الشهر</th><th>الإيرادات</th><th>المصاريف</th><th>الصافي</th></tr></thead><tbody>${monthRows}${undatedRow}</tbody></table>`;
-  return card('الملخص المالي',metrics+toolbar(op('تسجيل دفعة',act.payment,'primary'),op('إضافة مصروف',()=>act.expenseForm()),op('طباعة',()=>print())))+
+  return card('الملخص المالي',metrics+toolbar(op('تسجيل دفعة',act.payment,'primary'),op('إضافة مصروف',()=>act.expenseForm()),op('طباعة أو حفظ PDF',()=>openReport({title:'الملخص المالي',subtitle:'السنة الميلادية '+year,columns:[['الشهر',.34],['الإيرادات',.22],['المصاريف',.22],['الصافي',.22]],rows:[...visibleBreakdown,...(undatedRow?[{label:'بلا تاريخ',...undated}]:[])].map(month=>[month.label,money(month.income),money(month.expenses),money(net(month))])}))))+
    card('الملخص حسب الشهر (ر.س)',periodFilters+months)+card('السجل المالي',ledger(r,years,money));
  },
  async messages(inControl=false){

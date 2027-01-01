@@ -1,3 +1,4 @@
+import {imagePdf} from './image-pdf.js';
 import {html,value} from './ui.js';
 
 const issuedDate=new Intl.DateTimeFormat('en-GB',{
@@ -40,38 +41,6 @@ export function fitCertificateName(certificate){
  observer.observe(certificate);
  document.fonts.ready.then(fitted);
  return ()=>observer.disconnect();
-}
-
-const a4Width=841.89,a4Height=595.28;
-function imagePdf(jpeg,width,height){
- const encode=text=>new TextEncoder().encode(text);
- const chunks=[];
- let size=0;
- const offsets=[0];
- function append(data){
-  const bytes=typeof data==='string'?encode(data):data;
-  chunks.push(bytes);size+=bytes.length;
- }
- function object(number,...data){
-  offsets[number]=size;
-  append(number+' 0 obj\n');
-  data.forEach(append);
-  append('\nendobj\n');
- }
- append('%PDF-1.4\n');
- const scale=Math.min(a4Width/width,a4Height/height);
- const w=width*scale,h=height*scale;
- const draw=`q ${w.toFixed(3)} 0 0 ${h.toFixed(3)} ${((a4Width-w)/2).toFixed(3)} ${((a4Height-h)/2).toFixed(3)} cm /Certificate Do Q\n`;
- object(1,'<< /Type /Catalog /Pages 2 0 R >>');
- object(2,'<< /Type /Pages /Count 1 /Kids [3 0 R] >>');
- object(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${a4Width} ${a4Height}] /Resources << /XObject << /Certificate 4 0 R >> >> /Contents 5 0 R >>`);
- object(4,`<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>\nstream\n`,jpeg,'\nendstream');
- object(5,`<< /Length ${encode(draw).length} >>\nstream\n${draw}endstream`);
- const xref=size;
- append(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
- for(const offset of offsets.slice(1))append(String(offset).padStart(10,'0')+' 00000 n \n');
- append(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
- return new Blob(chunks,{type:'application/pdf'});
 }
 
 export async function certificatePdf(certificate){
@@ -130,6 +99,6 @@ export async function certificatePdf(certificate){
   }
   const jpg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.96));
   if(!jpg)throw Error('تعذّر تجهيز ملف الشهادة.');
-  return imagePdf(new Uint8Array(await jpg.arrayBuffer()),canvas.width,canvas.height);
+  return imagePdf([{jpeg:new Uint8Array(await jpg.arrayBuffer()),width:canvas.width,height:canvas.height}],{width:841.89,height:595.28});
  }finally{layer.remove();}
 }

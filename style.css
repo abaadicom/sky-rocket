@@ -489,7 +489,16 @@ dialog:has(.certificate){width:min(calc(100% - 18px),1060px);padding:12px}
 .curriculum-overview-cell .actionbar{margin:2px 0 0}
 .curriculum-overview-cell .actionbar .action{max-width:100%;white-space:normal;text-align:center}
 .curriculum-overview-cell .sample-course-link{width:max-content;max-width:100%}
-@media(max-width:720px){.curriculum-overview-grid{grid-template-columns:1fr}.curriculum-overview-cell+.curriculum-overview-cell{border-inline-start:0;border-top:1px solid var(--border)}}
+@media(max-width:720px){
+ .curriculum-overview-cell{padding:10px 8px;gap:5px}
+ .curriculum-overview-cell h3{font-size:.91rem}
+ .curriculum-overview-cell p{font-size:.8rem}
+ .curriculum-overview-cell .actionbar,.curriculum-overview-cell .actionbar .action,.curriculum-overview-cell .sample-course-link{width:100%}
+ .curriculum-overview-cell .action{font-size:.78rem;line-height:1.35;padding:7px 5px;text-align:center}
+}
+.curriculum-overview-cell:only-child{grid-column:1/-1}
+.curriculum-overview-cell .actionbar,.curriculum-overview-cell .sample-course-link{margin-top:auto}
+.unit-subtitle{margin:0 0 7px;text-align:start;color:#526b89}
 
 .visitor-browse{
  display:flex;align-items:center;gap:12px;width:100%;min-height:54px;margin:12px 0 0;
@@ -1377,3 +1386,36 @@ dialog.registration-form-dialog #modal-body>form.fields>.actionbar .action{min-w
 .grade-expanded-actions{padding:7px;background:#f4f7fc}
 .grade-expanded-actions .actionbar{justify-content:center;margin:0}
 @media print{.grade-record{break-inside:avoid}.grade-record .admin-chevron{display:none}}
+
+.list-disclosure>summary{grid-template-columns:minmax(0,1fr) auto 18px;gap:8px}
+.list-disclosure>summary>.admin-chevron{grid-column:3}
+.list-disclosure-title{text-align:start;overflow-wrap:anywhere}
+.list-disclosure>summary>small{color:#526b89;font-size:.77rem}
+.list-disclosure .actionbar{margin:8px 0 0;justify-content:center}
+.list-disclosure .actionbar:empty{display:none}
+.record-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.record-fields>div{display:grid;gap:4px;padding:8px 9px;border:1px solid #dde7f2;border-radius:9px;background:#f6f9fd}
+.record-fields dt{color:#47637f;font-size:.78rem;font-weight:750}
+.record-fields dd{margin:0;overflow-wrap:anywhere}
+.record-fields input,.record-fields select{width:100%;min-width:0}
+#active-print-report{display:none}
+.report-preview{overflow:auto}
+.report-sheet{background:#fff;color:#142e50;font-family:Cairo,sans-serif}
+.report-sheet header{text-align:center;border-bottom:1px solid #173e70;padding:6px 0 9px;margin-bottom:9px}
+.report-sheet header h2,.report-sheet header p{margin:0}
+.report-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:.86rem}
+.report-sheet th,.report-sheet td{border-bottom:1px solid #d6e1ed;padding:6px;overflow-wrap:anywhere}
+.report-sheet th:first-child,.report-sheet td:first-child{text-align:start}
+.report-sheet th{background:#edf3fa}
+.report-sheet tbody tr:nth-child(even){background:#f8fafc}
+.report-approval{display:grid;grid-template-columns:1fr minmax(75px,28%);gap:16px;margin-top:14px;break-inside:avoid}
+.report-approval>div{border:1px solid #b7c9da;text-align:center;padding:8px;min-height:64px}
+.report-approval p{margin:3px 0}
+@media print{
+ body.printing-report>*:not(#active-print-report){display:none!important}
+ body.printing-report #active-print-report{display:block}
+ body.printing-report{background:#fff!important;margin:0!important;padding:0!important}
+ #active-print-report thead{display:table-header-group}
+ #active-print-report tr{break-inside:avoid}
+ #active-print-report .report-sheet{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
